@@ -1,2 +1,16 @@
 .env
 AGENTS.md
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Local capture files
+*.pcap
+*.pcapng
+*.cap
+
+# macOS (맥os에서 자동으로 생성되는 파일입니다. 삭제해도 되는 파일이기에 .gitignore에 추가했습니다.)
+.DS_Store
