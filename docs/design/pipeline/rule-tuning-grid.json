@@ -1,0 +1,221 @@
+{
+  "schema_version": "1.0",
+  "purpose": "AWID3 deauthentication 규칙 기반 탐지기의 1차 이산 탐색 공간",
+  "units": {
+    "window_size": "seconds",
+    "window_stride": "seconds",
+    "event_gap": "seconds",
+    "cooldown_seconds": "seconds",
+    "warning_threshold": "normalized_score_0_to_1",
+    "attack_threshold": "normalized_score_0_to_1"
+  },
+  "generated_fields": {
+    "experiment_id": {
+      "format": "awid3-deauth-{dataset_split_version}-{rule_set_version}-{sequence:05d}",
+      "example": "awid3-deauth-split-v1-rules-v1-00001"
+    }
+  },
+  "version_fields": {
+    "dataset_split_version": [
+      "split-v1"
+    ],
+    "feature_set_version": [
+      "features-v1"
+    ],
+    "rule_set_version": [
+      "rules-v1"
+    ],
+    "threshold_set_version": [
+      "thresholds-v1"
+    ]
+  },
+  "search_space": {
+    "window_geometry": [
+      {
+        "window_size": 0.25,
+        "window_stride": 0.125
+      },
+      {
+        "window_size": 0.5,
+        "window_stride": 0.25
+      },
+      {
+        "window_size": 0.5,
+        "window_stride": 0.5
+      },
+      {
+        "window_size": 1.0,
+        "window_stride": 0.5
+      },
+      {
+        "window_size": 1.0,
+        "window_stride": 1.0
+      },
+      {
+        "window_size": 2.0,
+        "window_stride": 1.0
+      },
+      {
+        "window_size": 2.0,
+        "window_stride": 2.0
+      },
+      {
+        "window_size": 5.0,
+        "window_stride": 1.0
+      },
+      {
+        "window_size": 5.0,
+        "window_stride": 2.5
+      },
+      {
+        "window_size": 10.0,
+        "window_stride": 5.0
+      }
+    ],
+    "event_gap": [
+      0.5,
+      1.0,
+      2.0,
+      5.0,
+      10.0,
+      30.0
+    ],
+    "warning_threshold": [
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7
+    ],
+    "attack_threshold": [
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "persistence_windows": [
+      1,
+      2,
+      3,
+      5
+    ],
+    "cooldown_seconds": [
+      0,
+      1,
+      2,
+      5,
+      10,
+      30,
+      60
+    ]
+  },
+  "constraints": [
+    {
+      "expression": "window_stride <= window_size",
+      "reason": "Window 사이에 관찰되지 않는 시간 구간이 생기지 않도록 한다."
+    },
+    {
+      "expression": "warning_threshold < attack_threshold",
+      "reason": "NORMAL, WARNING, ATTACK 상태 구간이 겹치지 않도록 한다."
+    },
+    {
+      "expression": "event_gap >= window_stride",
+      "reason": "연속 Window에서 발생한 경고를 즉시 별도 이벤트로 분리하지 않도록 한다."
+    },
+    {
+      "expression": "cooldown_seconds == 0 || cooldown_seconds >= window_stride",
+      "reason": "활성화된 cooldown이 Window 갱신 간격보다 짧아 실질적으로 무효가 되는 조합을 제외한다."
+    }
+  ],
+  "search_strategy": {
+    "method": "staged_grid_search",
+    "reason": "모든 값을 한 번에 Cartesian product로 탐색하지 않고 관련 변수군을 순서대로 조정해 계산량과 검증 데이터 과적합을 줄인다.",
+    "initial_values": {
+      "window_size": 1.0,
+      "window_stride": 0.5,
+      "event_gap": 5.0,
+      "warning_threshold": 0.5,
+      "attack_threshold": 0.8,
+      "persistence_windows": 1,
+      "cooldown_seconds": 0
+    },
+    "stages": [
+      {
+        "order": 1,
+        "name": "window_and_event",
+        "tune": [
+          "window_geometry",
+          "event_gap"
+        ],
+        "hold": [
+          "warning_threshold",
+          "attack_threshold",
+          "persistence_windows",
+          "cooldown_seconds"
+        ]
+      },
+      {
+        "order": 2,
+        "name": "state_thresholds",
+        "tune": [
+          "warning_threshold",
+          "attack_threshold"
+        ],
+        "hold": [
+          "selected_window_geometry",
+          "selected_event_gap",
+          "persistence_windows",
+          "cooldown_seconds"
+        ]
+      },
+      {
+        "order": 3,
+        "name": "alert_stability",
+        "tune": [
+          "persistence_windows",
+          "cooldown_seconds"
+        ],
+        "hold": [
+          "selected_window_geometry",
+          "selected_event_gap",
+          "selected_warning_threshold",
+          "selected_attack_threshold"
+        ]
+      }
+    ],
+    "final_confirmation": "각 단계의 선택값을 결합해 검증 세트에서 다시 확인한 뒤 테스트 세트에서는 한 번만 평가한다."
+  },
+  "score_contract": {
+    "range": [
+      0.0,
+      1.0
+    ],
+    "normalization": "활성 규칙의 가중 점수 합을 해당 규칙 집합에서 가능한 최대 점수로 나눈다.",
+    "state_mapping": {
+      "NORMAL": "score < warning_threshold",
+      "WARNING": "warning_threshold <= score < attack_threshold",
+      "ATTACK": "score >= attack_threshold"
+    }
+  },
+  "reported_metrics": [
+    "window_precision",
+    "window_recall",
+    "window_f1",
+    "event_precision",
+    "event_recall",
+    "event_f1",
+    "false_alerts_per_hour",
+    "median_detection_delay",
+    "p95_detection_delay"
+  ],
+  "selection_policy": {
+    "primary": "허용 가능한 false_alerts_per_hour 범위 안에서 event_recall을 최대화한다.",
+    "secondary": [
+      "event_f1 최대화",
+      "window_f1 최대화",
+      "median_detection_delay 최소화",
+      "p95_detection_delay 최소화"
+    ],
+    "note": "허용 가능한 false_alerts_per_hour 값은 운영 요구사항이므로 이 탐색 공간에서 임의로 고정하지 않는다."
+  }
+}
