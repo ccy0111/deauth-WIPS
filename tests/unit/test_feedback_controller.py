@@ -3,14 +3,14 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from tools.pipeline.feedback.feedback_controller import (
+from tools.detector_development_pipeline.feedback.feedback_controller import (
     CandidateGenerator,
     ExperimentStore,
     ValidationSelector,
 )
 
 
-GRID_PATH = Path("docs/design/pipeline/rule-tuning-grid.json")
+GRID_PATH = Path("docs/design/detector_development_pipeline/rule-tuning-grid.json")
 
 
 class CandidateGeneratorTest(unittest.TestCase):
@@ -32,6 +32,14 @@ class CandidateGeneratorTest(unittest.TestCase):
         }
         self.assertGreater(len(pairs), 1)
         self.assertTrue(all(warning < attack for warning, attack in pairs))
+
+    def test_stage_one_tunes_window_count_and_burst_gap(self) -> None:
+        candidates = self.generator.generate(1)
+        self.assertGreater(len({item["deauth_count_threshold"] for item in candidates}), 1)
+        self.assertGreater(len({item["burst_gap_seconds"] for item in candidates}), 1)
+        self.assertTrue(
+            all(item["burst_gap_seconds"] <= item["window_size"] for item in candidates)
+        )
 
 
 class ExperimentStoreTest(unittest.TestCase):

@@ -1,0 +1,229 @@
+{
+  "schema_version": "2.0",
+  "purpose": "AWID3 deauthentication 규칙 기반 탐지기의 1차 이산 탐색 공간",
+  "units": {
+    "window_size": "seconds",
+    "window_stride": "seconds",
+    "burst_gap_seconds": "seconds",
+    "deauth_count_threshold": "frames",
+    "warning_threshold": "normalized_score_0_to_1",
+    "attack_threshold": "normalized_score_0_to_1"
+  },
+  "generated_fields": {
+    "experiment_id": {
+      "format": "stage-{stage}-{config_hash_prefix_12}",
+      "example": "stage-1-0123456789ab"
+    }
+  },
+  "version_fields": {
+    "dataset_split_version": [
+      "split-v1"
+    ],
+    "feature_set_version": [
+      "features-v1"
+    ],
+    "rule_set_version": [
+      "rules-v1"
+    ],
+    "threshold_set_version": [
+      "thresholds-v2"
+    ]
+  },
+  "search_space": {
+    "window_geometry": [
+      {
+        "window_size": 0.25,
+        "window_stride": 0.125
+      },
+      {
+        "window_size": 0.5,
+        "window_stride": 0.25
+      },
+      {
+        "window_size": 0.5,
+        "window_stride": 0.5
+      },
+      {
+        "window_size": 1.0,
+        "window_stride": 0.5
+      },
+      {
+        "window_size": 1.0,
+        "window_stride": 1.0
+      },
+      {
+        "window_size": 2.0,
+        "window_stride": 1.0
+      },
+      {
+        "window_size": 2.0,
+        "window_stride": 2.0
+      },
+      {
+        "window_size": 5.0,
+        "window_stride": 1.0
+      },
+      {
+        "window_size": 5.0,
+        "window_stride": 2.5
+      },
+      {
+        "window_size": 10.0,
+        "window_stride": 5.0
+      }
+    ],
+    "deauth_count_threshold": [
+      3,
+      5,
+      8,
+      10,
+      15,
+      20
+    ],
+    "burst_gap_seconds": [
+      0.1,
+      0.25,
+      0.5,
+      1.0,
+      2.0
+    ],
+    "warning_threshold": [
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7
+    ],
+    "attack_threshold": [
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "persistence_windows": [
+      1,
+      2,
+      3,
+      5
+    ]
+  },
+  "constraints": [
+    {
+      "expression": "window_stride <= window_size",
+      "reason": "Window 사이에 관찰되지 않는 시간 구간이 생기지 않도록 한다."
+    },
+    {
+      "expression": "warning_threshold < attack_threshold",
+      "reason": "NORMAL, WARNING, ATTACK 상태 구간이 겹치지 않도록 한다."
+    },
+    {
+      "expression": "burst_gap_seconds <= window_size",
+      "reason": "한 Window 내부에서 관찰할 수 없는 burst 간격 조합을 제외한다."
+    }
+  ],
+  "search_strategy": {
+    "method": "staged_grid_search",
+    "reason": "모든 값을 한 번에 Cartesian product로 탐색하지 않고 관련 변수군을 순서대로 조정해 계산량과 검증 데이터 과적합을 줄인다.",
+    "initial_values": {
+      "window_size": 1.0,
+      "window_stride": 0.5,
+      "deauth_count_threshold": 10,
+      "burst_gap_seconds": 1.0,
+      "warning_threshold": 0.5,
+      "attack_threshold": 0.8,
+      "persistence_windows": 1,
+      "active_rules": [
+        {
+          "rule_id": "deauth.burst_count",
+          "weight": 1.0,
+          "options": {}
+        }
+      ],
+      "group_fields": [
+        "bssid"
+      ],
+      "missing_rule_policy": "error",
+      "late_event_policy": "reject"
+    },
+    "stages": [
+      {
+        "order": 1,
+        "name": "window_and_deauth_burst",
+        "tune": [
+          "window_geometry",
+          "deauth_count_threshold",
+          "burst_gap_seconds"
+        ],
+        "hold": [
+          "warning_threshold",
+          "attack_threshold",
+          "persistence_windows"
+        ]
+      },
+      {
+        "order": 2,
+        "name": "state_thresholds",
+        "tune": [
+          "warning_threshold",
+          "attack_threshold"
+        ],
+        "hold": [
+          "selected_window_geometry",
+          "selected_deauth_count_threshold",
+          "selected_burst_gap_seconds",
+          "persistence_windows"
+        ]
+      },
+      {
+        "order": 3,
+        "name": "detection_stability",
+        "tune": [
+          "persistence_windows"
+        ],
+        "hold": [
+          "selected_window_geometry",
+          "selected_deauth_count_threshold",
+          "selected_burst_gap_seconds",
+          "selected_warning_threshold",
+          "selected_attack_threshold"
+        ]
+      }
+    ],
+    "final_confirmation": "3단계에서 선택된 설정을 별도의 최종 validation 재실행 없이 테스트 세트에서 한 번만 평가한다."
+  },
+  "score_contract": {
+    "range": [
+      0.0,
+      1.0
+    ],
+    "normalization": "각 규칙은 0.0~1.0 연속 점수를 내고, 활성 규칙의 가중 점수 합을 해당 규칙 집합에서 가능한 최대 점수로 나눈다. deauth.burst_count는 min(maximum_burst_count / deauth_count_threshold, 1.0)을 사용한다.",
+    "state_mapping": {
+      "NORMAL": "score < warning_threshold",
+      "WARNING": "warning_threshold <= score < attack_threshold",
+      "ATTACK": "score >= attack_threshold"
+    }
+  },
+  "reported_metrics": [
+    "window_precision",
+    "window_recall",
+    "window_f1",
+    "event_precision",
+    "event_recall",
+    "event_f1",
+    "false_alerts_per_hour",
+    "median_detection_delay",
+    "p95_detection_delay"
+  ],
+  "selection_policy": {
+    "false_alerts_per_hour_budget": 1.0,
+    "budget_requirement": "false_alerts_per_hour_budget은 실행 전에 반드시 제공하며 누락 시 설정 선택을 실패시킨다.",
+    "primary": "false_alerts_per_hour_budget 이하인 후보 중 event_recall을 최대화한다.",
+    "secondary": [
+      "event_f1 최대화",
+      "window_f1 최대화",
+      "median_detection_delay 최소화",
+      "p95_detection_delay 최소화"
+    ],
+    "note": "1.0회/시간은 규칙 개발을 위한 초기 상한이며 운영 배치 전 실제 요구사항으로 다시 버전 관리한다."
+  }
+}
