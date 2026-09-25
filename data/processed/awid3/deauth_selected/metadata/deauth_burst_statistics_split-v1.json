@@ -1,0 +1,201 @@
+{
+  "schema_version": "1.0",
+  "dataset_split_version": "split-v1",
+  "dataset_role": "development",
+  "source_count": 23,
+  "frame_filter": {
+    "frame_type": 0,
+    "frame_subtype": 12
+  },
+  "deduplication": "retry frame with repeated sa/da/bssid/sequence signature",
+  "raw_deauth_frame_counts": {
+    "Deauth": 27171,
+    "Normal": 2
+  },
+  "deduplicated_deauth_frame_counts": {
+    "Deauth": 24157,
+    "Normal": 2
+  },
+  "by_burst_gap_seconds": {
+    "0.1": {
+      "Normal": {
+        "burst_count": 2,
+        "mean": 1,
+        "median": 1.0,
+        "p90": 1.0,
+        "p95": 1.0,
+        "p99": 1.0,
+        "maximum": 1,
+        "threshold_exceedance": {
+          "3": 0.0,
+          "5": 0.0,
+          "8": 0.0,
+          "10": 0.0,
+          "15": 0.0,
+          "20": 0.0
+        }
+      },
+      "Deauth": {
+        "burst_count": 141,
+        "mean": 171.32624113475177,
+        "median": 197,
+        "p90": 248.0,
+        "p95": 257.0,
+        "p99": 268.2,
+        "maximum": 291,
+        "threshold_exceedance": {
+          "3": 0.9929078014184397,
+          "5": 0.9929078014184397,
+          "8": 0.9858156028368794,
+          "10": 0.9858156028368794,
+          "15": 0.9858156028368794,
+          "20": 0.9787234042553191
+        }
+      }
+    },
+    "0.25": {
+      "Normal": {
+        "burst_count": 2,
+        "mean": 1,
+        "median": 1.0,
+        "p90": 1.0,
+        "p95": 1.0,
+        "p99": 1.0,
+        "maximum": 1,
+        "threshold_exceedance": {
+          "3": 0.0,
+          "5": 0.0,
+          "8": 0.0,
+          "10": 0.0,
+          "15": 0.0,
+          "20": 0.0
+        }
+      },
+      "Deauth": {
+        "burst_count": 132,
+        "mean": 183.00757575757575,
+        "median": 204.0,
+        "p90": 249.8,
+        "p95": 257.9,
+        "p99": 268.38,
+        "maximum": 291,
+        "threshold_exceedance": {
+          "3": 1.0,
+          "5": 1.0,
+          "8": 1.0,
+          "10": 1.0,
+          "15": 1.0,
+          "20": 0.9924242424242424
+        }
+      }
+    },
+    "0.5": {
+      "Normal": {
+        "burst_count": 2,
+        "mean": 1,
+        "median": 1.0,
+        "p90": 1.0,
+        "p95": 1.0,
+        "p99": 1.0,
+        "maximum": 1,
+        "threshold_exceedance": {
+          "3": 0.0,
+          "5": 0.0,
+          "8": 0.0,
+          "10": 0.0,
+          "15": 0.0,
+          "20": 0.0
+        }
+      },
+      "Deauth": {
+        "burst_count": 132,
+        "mean": 183.00757575757575,
+        "median": 204.0,
+        "p90": 249.8,
+        "p95": 257.9,
+        "p99": 268.38,
+        "maximum": 291,
+        "threshold_exceedance": {
+          "3": 1.0,
+          "5": 1.0,
+          "8": 1.0,
+          "10": 1.0,
+          "15": 1.0,
+          "20": 0.9924242424242424
+        }
+      }
+    },
+    "1.0": {
+      "Normal": {
+        "burst_count": 2,
+        "mean": 1,
+        "median": 1.0,
+        "p90": 1.0,
+        "p95": 1.0,
+        "p99": 1.0,
+        "maximum": 1,
+        "threshold_exceedance": {
+          "3": 0.0,
+          "5": 0.0,
+          "8": 0.0,
+          "10": 0.0,
+          "15": 0.0,
+          "20": 0.0
+        }
+      },
+      "Deauth": {
+        "burst_count": 132,
+        "mean": 183.00757575757575,
+        "median": 204.0,
+        "p90": 249.8,
+        "p95": 257.9,
+        "p99": 268.38,
+        "maximum": 291,
+        "threshold_exceedance": {
+          "3": 1.0,
+          "5": 1.0,
+          "8": 1.0,
+          "10": 1.0,
+          "15": 1.0,
+          "20": 0.9924242424242424
+        }
+      }
+    },
+    "2.0": {
+      "Normal": {
+        "burst_count": 2,
+        "mean": 1,
+        "median": 1.0,
+        "p90": 1.0,
+        "p95": 1.0,
+        "p99": 1.0,
+        "maximum": 1,
+        "threshold_exceedance": {
+          "3": 0.0,
+          "5": 0.0,
+          "8": 0.0,
+          "10": 0.0,
+          "15": 0.0,
+          "20": 0.0
+        }
+      },
+      "Deauth": {
+        "burst_count": 10,
+        "mean": 2415.7,
+        "median": 2302.0,
+        "p90": 4286.799999999998,
+        "p95": 5806.899999999996,
+        "p99": 7022.9800000000005,
+        "maximum": 7327,
+        "threshold_exceedance": {
+          "3": 1.0,
+          "5": 1.0,
+          "8": 1.0,
+          "10": 1.0,
+          "15": 1.0,
+          "20": 1.0
+        }
+      }
+    }
+  }
+}

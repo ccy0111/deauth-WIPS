@@ -1,0 +1,48 @@
+{
+  "split_version": "split-v1",
+  "method": "deterministic_group_stratified_holdout",
+  "seed": 20260926,
+  "target_ratios": {
+    "development": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "grouping": "Parquet source files are indivisible. Adjacent source files containing Deauth labels are paired before assignment.",
+  "optimization": "Minimize the sum of squared relative deviations from target total-row counts and target Deauth counts.",
+  "summary": [
+    {
+      "dataset_role": "development",
+      "target_ratio": 0.7,
+      "source_count": 23,
+      "row_count": 1126469,
+      "row_ratio": 0.6925855949298757,
+      "normal_count": 1099269,
+      "deauth_count": 27200,
+      "deauth_share": 0.6984746546145549,
+      "deauth_prevalence": 0.02414624814353524
+    },
+    {
+      "dataset_role": "validation",
+      "target_ratio": 0.15,
+      "source_count": 5,
+      "row_count": 250000,
+      "row_ratio": 0.15370720253506215,
+      "normal_count": 244344,
+      "deauth_count": 5656,
+      "deauth_share": 0.14524164141543836,
+      "deauth_prevalence": 0.022624
+    },
+    {
+      "dataset_role": "test",
+      "target_ratio": 0.15,
+      "source_count": 5,
+      "row_count": 250000,
+      "row_ratio": 0.15370720253506215,
+      "normal_count": 243914,
+      "deauth_count": 6086,
+      "deauth_share": 0.15628370397000668,
+      "deauth_prevalence": 0.024344
+    }
+  ],
+  "assignment_sha256": "cf86027222bed381e77eb7bdc029820f2fd1fc6d56ae662ffcd981e5be4ba2a1"
+}

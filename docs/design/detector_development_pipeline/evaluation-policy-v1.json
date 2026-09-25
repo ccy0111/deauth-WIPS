@@ -1,0 +1,11 @@
+{
+  "policy_version": "evaluation-v1",
+  "positive_labels": [
+    "Deauth",
+    "ATTACK"
+  ],
+  "representative_view": "warning_as_normal",
+  "prediction_event_gap_seconds": 0.0,
+  "ground_truth_event_gap_seconds": 1.0,
+  "minimum_truth_overlap_ratio": 0.0
+}
