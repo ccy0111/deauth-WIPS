@@ -6,6 +6,10 @@ Detector Core는 실제 WIDS에 재사용될 핵심 계층이다. 입력 형식,
 
 출력은 `NORMAL`, `WARNING`, `ATTACK` 상태만이 아니라 정규화 점수, Window 범위, 그룹 키, 발동한 규칙 ID와 구조화된 근거를 포함한다. Label을 읽거나 자체 성능을 계산하지 않는다. 이벤트의 nullable 필드는 각 규칙이 명시적으로 처리한다. 반면 `DetectionConfig`에 지정된 규칙이 Registry에 등록되어 있지 않으면 해당 규칙을 건너뛰지 않고 실행 전에 오류로 처리한다. 입력 순서 오류나 너무 늦게 도착한 이벤트의 처리 정책도 결정적이어야 한다.
 
+상태 판정은 점수 임계값과 지속성 조건을 순서대로 적용한다. 정규화 점수가 `warning_threshold`보다 낮으면 `NORMAL`, `warning_threshold` 이상이면서 `attack_threshold`보다 낮으면 `WARNING`으로 판정한다. `attack_threshold` 이상인 Window는 즉시 `ATTACK`으로 확정하지 않고 지속성 확인 대상으로 보낸다. 동일한 판정 그룹에서 공격 임계값 이상의 Window가 `persistence_windows`만큼 연속되지 않았다면 `WARNING`을 출력하고, 필요한 연속 횟수를 충족한 시점부터 `ATTACK`을 출력한다. 따라서 공격 임계값 이상이라는 조건만으로는 `ATTACK` 상태가 되지 않으며, 공격 임계값과 지속성 조건을 모두 충족해야 한다.
+
+지속성 판정 그룹의 기본 키는 `source_id + BSSID`다. 각 그룹은 공격 임계값 이상인 연속 Window 수와 이전 Window 상태를 독립적으로 관리한다. `source_id` 또는 BSSID가 다르면 한쪽 그룹의 Window를 다른 그룹의 연속 횟수에 포함하거나 상태를 공유하지 않는다. 새로운 `source_id + BSSID` 조합을 처음 처리할 때는 지속성 상태를 초기화하며, BSSID가 없는 이벤트의 처리 방식은 실행 전에 검증 가능한 설정 또는 결측 필드 정책으로 명시해야 한다.
+
 ## 최초 기준 규칙: Deauth burst count
 
 `deauth.burst_count`는 `type=0`, `subtype=12`인 Deauthentication 프레임만 사용한다. Window 안에서 송신자·수신자·BSSID·시퀀스 번호가 같고 `burst_gap_seconds` 이내에 반복된 retry 프레임은 한 번만 센다. 이후 인접 프레임의 시간 차가 `burst_gap_seconds` 이하인 연속 묶음 가운데 가장 큰 크기를 구한다. 시퀀스 번호는 재사용될 수 있으므로 gap을 넘겨 나타난 동일 번호는 새 프레임으로 센다.

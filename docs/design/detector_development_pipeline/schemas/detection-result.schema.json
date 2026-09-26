@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deauth-wids.local/schemas/detection-result/1.0",
+  "title": "DetectionResult",
+  "description": "Detector Core가 Window마다 생성하는 탐지 결과다.",
+  "x-artifact": {"formats": ["parquet"]},
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "experiment_id", "source_id", "window_start", "window_end",
+    "group_key", "state", "normalized_score", "activated_rule_ids", "config_hash", "evidence"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "experiment_id": {"type": "string", "minLength": 1},
+    "source_id": {"type": "string", "minLength": 1},
+    "window_start": {"type": "number"},
+    "window_end": {"type": "number"},
+    "group_key": {"type": "string", "minLength": 1},
+    "state": {"enum": ["NORMAL", "WARNING", "ATTACK"]},
+    "normalized_score": {"type": "number", "minimum": 0, "maximum": 1},
+    "activated_rule_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "config_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "evidence": {
+      "type": "object",
+      "description": "rule_id를 키로 사용하는 구조화된 판정 근거",
+      "additionalProperties": {"type": "object"}
+    }
+  },
+  "x-cross-field-constraints": ["window_end >= window_start"]
+}

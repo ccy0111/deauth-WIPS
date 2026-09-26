@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deauth-wids.local/schemas/detection-config/2.0",
+  "title": "DetectionConfig",
+  "description": "Detector Core에 주입하는 불변 설정이다.",
+  "x-artifact": {"formats": ["json"], "mutability": "immutable"},
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "config_schema_version", "dataset_split_version", "feature_set_version",
+    "rule_set_version", "threshold_set_version", "window_size", "window_stride",
+    "deauth_count_threshold", "burst_gap_seconds", "warning_threshold",
+    "attack_threshold", "persistence_windows", "active_rules", "group_fields",
+    "missing_rule_policy", "late_event_policy"
+  ],
+  "properties": {
+    "config_schema_version": {"const": "2.0"},
+    "dataset_split_version": {"type": "string", "minLength": 1},
+    "feature_set_version": {"type": "string", "minLength": 1},
+    "rule_set_version": {"type": "string", "minLength": 1},
+    "threshold_set_version": {"type": "string", "minLength": 1},
+    "window_size": {"type": "number", "exclusiveMinimum": 0},
+    "window_stride": {"type": "number", "exclusiveMinimum": 0},
+    "deauth_count_threshold": {"type": "integer", "minimum": 1},
+    "burst_gap_seconds": {"type": "number", "exclusiveMinimum": 0},
+    "warning_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+    "attack_threshold": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "persistence_windows": {"type": "integer", "minimum": 1},
+    "active_rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule_id", "weight", "options"],
+        "properties": {
+          "rule_id": {"type": "string", "minLength": 1},
+          "weight": {"type": "number", "exclusiveMinimum": 0},
+          "options": {"type": "object"}
+        }
+      }
+    },
+    "group_fields": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"enum": ["source_id", "sa", "da", "bssid", "ta", "ra", "channel", "frequency"]},
+      "default": ["bssid"]
+    },
+    "missing_rule_policy": {"const": "error"},
+    "late_event_policy": {"const": "reject"}
+  },
+  "x-cross-field-constraints": [
+    "window_stride <= window_size",
+    "burst_gap_seconds <= window_size",
+    "warning_threshold < attack_threshold"
+  ]
+}
