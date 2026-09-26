@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deauth-wids.local/schemas/evaluation-result/1.0",
+  "title": "EvaluationResult",
+  "description": "Evaluator가 생성하고 Experiment Controller가 소비하는 평가 결과다.",
+  "x-artifact": {"formats": ["json"], "error_case_format": "parquet"},
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "experiment_id", "dataset_role", "policy_version", "metrics", "confusion_matrices", "errors"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "experiment_id": {"type": "string", "minLength": 1},
+    "dataset_role": {"enum": ["development", "validation", "test"]},
+    "policy_version": {"type": "string", "minLength": 1},
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["representative_view", "window", "window_views", "warning_rate", "decision_coverage", "event"],
+      "properties": {
+        "representative_view": {"enum": ["decided_only", "warning_as_normal", "warning_as_attack"]},
+        "window": {"$ref": "#/$defs/windowMetrics"},
+        "window_views": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["decided_only", "warning_as_normal", "warning_as_attack"],
+          "properties": {
+            "decided_only": {"$ref": "#/$defs/windowMetrics"},
+            "warning_as_normal": {"$ref": "#/$defs/windowMetrics"},
+            "warning_as_attack": {"$ref": "#/$defs/windowMetrics"}
+          }
+        },
+        "warning_rate": {"$ref": "#/$defs/nullableRatio"},
+        "decision_coverage": {"$ref": "#/$defs/nullableRatio"},
+        "event": {"$ref": "#/$defs/eventMetrics"}
+      }
+    },
+    "confusion_matrices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window_views", "event"],
+      "properties": {
+        "window_views": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["decided_only", "warning_as_normal", "warning_as_attack"],
+          "properties": {
+            "decided_only": {"$ref": "#/$defs/windowConfusion"},
+            "warning_as_normal": {"$ref": "#/$defs/windowConfusion"},
+            "warning_as_attack": {"$ref": "#/$defs/windowConfusion"}
+          }
+        },
+        "event": {"$ref": "#/$defs/eventConfusion"}
+      }
+    },
+    "errors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["false_positives", "false_negatives"],
+      "properties": {
+        "false_positives": {"type": "array", "items": {"$ref": "detection-result.schema.json"}},
+        "false_negatives": {"type": "array", "items": {"$ref": "detection-result.schema.json"}}
+      }
+    }
+  },
+  "$defs": {
+    "nullableRatio": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "windowConfusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["true_positive", "true_negative", "false_positive", "false_negative"],
+      "properties": {
+        "true_positive": {"type": "integer", "minimum": 0},
+        "true_negative": {"type": "integer", "minimum": 0},
+        "false_positive": {"type": "integer", "minimum": 0},
+        "false_negative": {"type": "integer", "minimum": 0}
+      }
+    },
+    "eventConfusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["true_positive", "false_positive", "false_negative"],
+      "properties": {
+        "true_positive": {"type": "integer", "minimum": 0},
+        "false_positive": {"type": "integer", "minimum": 0},
+        "false_negative": {"type": "integer", "minimum": 0}
+      }
+    },
+    "windowMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["true_positive", "true_negative", "false_positive", "false_negative", "precision", "recall", "f1", "evaluated_windows"],
+      "properties": {
+        "true_positive": {"type": "integer", "minimum": 0},
+        "true_negative": {"type": "integer", "minimum": 0},
+        "false_positive": {"type": "integer", "minimum": 0},
+        "false_negative": {"type": "integer", "minimum": 0},
+        "precision": {"$ref": "#/$defs/nullableRatio"},
+        "recall": {"$ref": "#/$defs/nullableRatio"},
+        "f1": {"$ref": "#/$defs/nullableRatio"},
+        "evaluated_windows": {"type": "integer", "minimum": 0}
+      }
+    },
+    "eventMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "true_positive", "false_positive", "false_negative", "precision", "recall", "f1",
+        "false_alerts_per_hour", "normal_observation_hours", "median_detection_delay", "p95_detection_delay"
+      ],
+      "properties": {
+        "true_positive": {"type": "integer", "minimum": 0},
+        "false_positive": {"type": "integer", "minimum": 0},
+        "false_negative": {"type": "integer", "minimum": 0},
+        "precision": {"$ref": "#/$defs/nullableRatio"},
+        "recall": {"$ref": "#/$defs/nullableRatio"},
+        "f1": {"$ref": "#/$defs/nullableRatio"},
+        "false_alerts_per_hour": {"type": ["number", "null"], "minimum": 0},
+        "normal_observation_hours": {"type": "number", "minimum": 0},
+        "median_detection_delay": {"type": ["number", "null"], "minimum": 0},
+        "p95_detection_delay": {"type": ["number", "null"], "minimum": 0}
+      }
+    }
+  }
+}

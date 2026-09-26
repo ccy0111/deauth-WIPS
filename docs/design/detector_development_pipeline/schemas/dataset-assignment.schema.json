@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deauth-wids.local/schemas/dataset-assignment/1.0",
+  "title": "DatasetAssignmentRow",
+  "description": "assignment.csv의 source별 역할 배정 레코드다.",
+  "x-artifact": {"formats": ["csv"], "filename": "assignment.csv", "one_object_per_row": true},
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dataset_role", "block_id", "source_id", "source_file", "data_file",
+    "row_count", "normal_count", "positive_count"
+  ],
+  "properties": {
+    "dataset_role": {"enum": ["development", "validation", "test"]},
+    "block_id": {"type": "string", "minLength": 1},
+    "source_id": {"type": "string", "minLength": 1},
+    "source_file": {"type": "string", "minLength": 1},
+    "data_file": {"type": "string", "minLength": 1},
+    "row_count": {"type": "integer", "minimum": 0},
+    "normal_count": {"type": "integer", "minimum": 0},
+    "positive_count": {"type": "integer", "minimum": 0}
+  },
+  "x-cross-field-constraints": ["normal_count + positive_count == row_count"]
+}

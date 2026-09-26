@@ -2,6 +2,8 @@
 
 원본 또는 가공 데이터의 메타데이터를 읽어 개발·검증·테스트용 데이터셋 명세를 재현 가능하게 생성한다. 현재 구현은 Parquet 자체를 복제하지 않고, 각 원본 파일의 역할을 지정하는 분할 데이터셋을 생성한다.
 
+데이터 역할, 누수 방지, 그룹 분할과 재사용 금지에 관한 요구사항은 [`docs/design/data_generator/dataset-split-policy.md`](../../docs/design/data_generator/dataset-split-policy.md)를 따른다. 이 README는 모듈의 실행 방법과 공개 입·출력만 설명하며 분할 정책의 원본으로 사용하지 않는다.
+
 `split_awid3_deauth.py`는 AWID3 가공 데이터의 `manifest.csv`만 읽어 `split-v1` 분할 명세를 만든다. 원본 Parquet을 이동하거나 복제하지 않는다.
 
 ```bash

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deauth-wids.local/schemas/evaluation-policy/1.0",
+  "title": "EvaluationPolicy",
+  "description": "탐지 파라미터와 분리하여 버전 관리하는 평가 기준이다.",
+  "x-artifact": {"formats": ["json"], "mutability": "immutable"},
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policy_version", "positive_labels", "representative_view",
+    "prediction_event_gap_seconds", "ground_truth_event_gap_seconds",
+    "minimum_truth_overlap_ratio"
+  ],
+  "properties": {
+    "policy_version": {"type": "string", "minLength": 1},
+    "positive_labels": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "representative_view": {"enum": ["decided_only", "warning_as_normal", "warning_as_attack"]},
+    "prediction_event_gap_seconds": {"type": "number", "minimum": 0},
+    "ground_truth_event_gap_seconds": {"type": "number", "minimum": 0},
+    "minimum_truth_overlap_ratio": {"type": "number", "minimum": 0, "maximum": 1}
+  }
+}
