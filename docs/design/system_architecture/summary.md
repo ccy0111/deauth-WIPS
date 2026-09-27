@@ -189,7 +189,7 @@ Packet Capture와 Detector 사이의 상호작용은 데몬 내부의 이벤트 
 
 | 생산 계층 | 소비 계층 | 전달 대상 | 상호작용 역할 |
 |---|---|---|---|
-| Desktop App | systemd | 서비스 등록·활성화·실행 요청 | 운영체제에 `wipsd`의 백그라운드 실행을 요청하는 외부 시작점을 표현한다. |
+| Desktop App | systemd | 서비스 등록·활성화·실행 요청 | 운영체제에 `wipsd`의 백그라운드 실행을 요청한다. |
 | Packet Capture | Event Handler | `ComponentFailure` | 패킷 수집 또는 정규화 기능을 지속할 수 없다는 사실을 전달한다. |
 | Detector | Event Handler | `ComponentFailure` | 이벤트 처리 또는 탐지 판정 기능을 지속할 수 없다는 사실을 전달한다. |
-| Event Handler | `wipsd` 프로세스 | 프로세스 종료 | `ComponentFailure` 수용 이후 감시 실패 기록과 알림 전송을 마치고 데몬 스스로 실행을 종료하는 흐름을 표현한다. |
+| Event Handler | `wipsd` 프로세스 | 프로세스 종료 | `ComponentFailure` 수용 이후 감시 실패 기록과 알림 전송을 마치고 스스로 실행을 종료하는 흐름을 표현한다. |
