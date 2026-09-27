@@ -1,6 +1,5 @@
 .env
 AGENTS.md
-<<<<<<< HEAD
 
 # Python environments and caches
 .venv/
@@ -15,6 +14,4 @@ __pycache__/
 
 # macOS (맥os에서 자동으로 생성되는 파일입니다. 삭제해도 되는 파일이기에 .gitignore에 추가했습니다.)
 .DS_Store
-=======
-data/processed/awid3/**/*.parquet
->>>>>>> 4ee2da6 (add data dir and awid3 metadata)
+data/processed
