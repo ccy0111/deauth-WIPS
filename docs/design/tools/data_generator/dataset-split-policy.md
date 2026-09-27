@@ -47,4 +47,4 @@
 5. `test`에서 고정된 설정을 한 번 평가한다.
 6. 테스트 결과는 후보 생성이나 설정 선택으로 되돌려 보내지 않는다.
 
-현재 AWID3 `split-v1`의 구체적인 목표 비율, 인접 파일 그룹화 방식, seed와 실제 분포는 [`data/processed/awid3/deauth_selected/splits/split-v1/README.md`](../../../data/processed/awid3/deauth_selected/splits/split-v1/README.md)에 기록한다.
+현재 AWID3 `split-v1`의 구체적인 목표 비율, 인접 파일 그룹화 방식, seed와 실제 분포는 [`data/processed/awid3/deauth_selected/splits/split-v1/README.md`](../../../../data/processed/awid3/deauth_selected/splits/split-v1/README.md)에 기록한다.

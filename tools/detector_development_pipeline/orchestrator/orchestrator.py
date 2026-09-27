@@ -71,10 +71,10 @@ class OrchestratorPaths:
         dataset = root / "data/processed/awid3/deauth_selected"
         return cls(
             repository_root=root,
-            grid=root / "docs/design/detector_development_pipeline/rule-tuning-grid.json",
+            grid=root / "docs/design/tools/detector_development_pipeline/rule-tuning-grid.json",
             dataset_root=dataset,
             assignment=dataset / "splits/split-v1/assignment.csv",
-            evaluation_policy=root / "docs/design/detector_development_pipeline/evaluation-policy-v1.json",
+            evaluation_policy=root / "docs/design/tools/detector_development_pipeline/evaluation-policy-v1.json",
             output_root=(
                 root
                 / "tools/detector_development_pipeline/artifacts/tuning/split-v1"

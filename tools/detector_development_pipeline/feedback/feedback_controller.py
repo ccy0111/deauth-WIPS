@@ -14,7 +14,7 @@ import shutil
 from typing import Any, Iterable, Mapping
 
 
-DEFAULT_GRID = Path("docs/design/detector_development_pipeline/rule-tuning-grid.json")
+DEFAULT_GRID = Path("docs/design/tools/detector_development_pipeline/rule-tuning-grid.json")
 DEFAULT_ARTIFACTS_ROOT = Path(__file__).resolve().parents[1] / "artifacts"
 DEFAULT_EXPERIMENTS_ROOT = DEFAULT_ARTIFACTS_ROOT / "experiments"
 EXPERIMENT_ID_PATTERN = re.compile(r"-(\d{5})$")
