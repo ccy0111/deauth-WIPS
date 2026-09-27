@@ -1,0 +1,70 @@
+{
+  "title": "DetectionResult",
+  "description": "Detector가 완료된 각 Window마다 생성하고 Event Handler가 소비하는 순수 탐지 판정 결과다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_id",
+    "window_start",
+    "window_end",
+    "group_key",
+    "state",
+    "normalized_score",
+    "activated_rule_ids",
+    "evidence"
+  ],
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "판정 대상 이벤트가 속한 Capture Session 식별자다."
+    },
+    "window_start": {
+      "type": "number",
+      "description": "탐지 Window의 시작 시각을 UTC Unix epoch seconds로 표현한다."
+    },
+    "window_end": {
+      "type": "number",
+      "description": "탐지 Window의 종료 시각을 UTC Unix epoch seconds로 표현한다."
+    },
+    "group_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Window 상태와 지속성 판정을 공유하는 탐지 그룹 식별자다."
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "NORMAL",
+        "WARNING",
+        "ATTACK"
+      ],
+      "description": "Detector가 Window에 부여한 탐지 상태다."
+    },
+    "normalized_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "활성 탐지 규칙의 결과를 결합한 0.0 이상 1.0 이하의 정규화 점수다."
+    },
+    "activated_rule_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "해당 Window에서 활성 근거를 생성한 탐지 규칙 식별자 목록이다."
+    },
+    "evidence": {
+      "type": "object",
+      "description": "rule_id를 키로 사용하는 구조화된 판정 근거다.",
+      "additionalProperties": {
+        "type": "object"
+      }
+    }
+  },
+  "x-cross-field-constraints": [
+    "window_end >= window_start"
+  ]
+}

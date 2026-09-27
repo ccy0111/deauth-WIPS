@@ -1,0 +1,54 @@
+{
+  "produces": [
+    {
+      "name": "DetectionResult",
+      "interaction_type": "event",
+      "producer": {
+        "name": "Detector",
+        "runtime_form": "wipsd 데몬 내부의 단일 Detector Worker"
+      },
+      "consumer": {
+        "name": "Event Handler",
+        "runtime_form": "wipsd 데몬 내부의 이벤트 처리 구성 요소"
+      },
+      "transport": {
+        "process_boundary": "same_process",
+        "mechanism": "in_process_event_queue",
+        "exchange_pattern": "asynchronous_one_way"
+      },
+      "payload_schema": "../schemas/detection-result.schema.json",
+      "payload_binding": {
+        "representation": "immutable_in_process_object",
+        "serialization": "none",
+        "emission": "completed_window"
+      },
+      "description": "비동기 탐지 이벤트 상호작용이다. Detector Worker가 각 Window의 상태와 판단 근거를 확정할 때마다 생성된다. NORMAL, WARNING과 ATTACK 상태를 모두 전달하며, Event Handler가 각 결과의 기록과 사용자 알림 흐름을 결정한다."
+    },
+    {
+      "name": "ComponentFailure",
+      "interaction_type": "event",
+      "producer": {
+        "name": "Detector",
+        "runtime_form": "wipsd 데몬 내부의 단일 Detector Worker"
+      },
+      "consumer": {
+        "name": "Event Handler",
+        "runtime_form": "wipsd 데몬 내부의 이벤트 처리 구성 요소"
+      },
+      "transport": {
+        "process_boundary": "same_process",
+        "mechanism": "in_process_event_queue",
+        "exchange_pattern": "asynchronous_one_way"
+      },
+      "payload_schema": "../schemas/component-failure.schema.json",
+      "description": "비동기 중단 이벤트 상호작용이다. Detector가 이벤트 처리 또는 탐지 판정 기능을 더 이상 지속할 수 없을 때 생성된다. Event Handler는 상세 원인에 따라 분기하지 않고 감시 기능을 중단한 뒤 실패 사실을 기록하고 감시 실패 알림으로 변환한다. 상세 원인 처리와 디버그 정보는 Detector 내부 영역에 속한다."
+    }
+  ],
+  "consumes": [
+    {
+      "name": "NormalizedEvent",
+      "producer": "Packet Capture",
+      "interaction_ref": "../packet_capture/interaction-schema.json"
+    }
+  ]
+}

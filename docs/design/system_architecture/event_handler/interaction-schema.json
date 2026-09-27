@@ -1,0 +1,56 @@
+{
+  "produces": [
+    {
+      "name": "NotificationEvent",
+      "interaction_type": "event",
+      "producer": {
+        "name": "Event Handler",
+        "runtime_form": "wipsd 데몬 내부의 이벤트 처리 구성 요소"
+      },
+      "consumer": {
+        "name": "Notification Bridge",
+        "runtime_form": "Linux 사용자 세션의 백그라운드 프로세스"
+      },
+      "transport": {
+        "process_boundary": "cross_process",
+        "mechanism": "unix_domain_socket_api",
+        "exchange_pattern": "asynchronous_one_way"
+      },
+      "payload_schema": "../schemas/notification-event.schema.json",
+      "payload_binding": {
+        "queue_ordering": "fifo",
+        "bridge_delivery": "sequential",
+        "desktop_notification_call": {
+          "service": "org.freedesktop.Notifications",
+          "method": "Notify",
+          "app_name": "Deauth WIPS",
+          "replaces_id": 0,
+          "app_icon": "",
+          "summary_from": "title",
+          "body_from": "body",
+          "actions": [],
+          "hints": {},
+          "expire_timeout": -1
+        }
+      },
+      "description": "비동기 알림 이벤트 상호작용이다. 별도의 공격 사건 판단 과정에서 사용자 알림이 생성되거나 ComponentFailure를 수용해 감시 기능이 중단되었을 때 발생한다. Event Handler는 생성된 알림을 FIFO 순서로 전달하고, Notification Bridge는 수신 순서대로 Linux 데스크톱 알림 서비스를 호출한다. 공격 판정 결합과 반복 알림 처리는 이 상호작용의 범위에 포함되지 않는다."
+    }
+  ],
+  "consumes": [
+    {
+      "name": "DetectionResult",
+      "producer": "Detector",
+      "interaction_ref": "../detector/interaction-schema.json"
+    },
+    {
+      "name": "ComponentFailure",
+      "producer": "Packet Capture",
+      "interaction_ref": "../packet_capture/interaction-schema.json"
+    },
+    {
+      "name": "ComponentFailure",
+      "producer": "Detector",
+      "interaction_ref": "../detector/interaction-schema.json"
+    }
+  ]
+}
