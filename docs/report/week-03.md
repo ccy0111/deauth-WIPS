@@ -94,18 +94,18 @@ flowchart TD
 
 ## 3. 아키텍쳐간 데이터 계약 (변환)
 
-각 모듈은 내부 구현이 아니라 공개 데이터 계약으로 연결된다. 아래 표는 계약의 역할을 요약한 것이며, 정확한 필드·자료형·필수 여부·null 허용 여부와 값 제약은 [`docs/design/detector_development_pipeline/schemas/`](../design/detector_development_pipeline/schemas/)의 JSON Schema를 단일 명세로 사용한다.
+각 모듈은 내부 구현이 아니라 공개 데이터 계약으로 연결된다. 아래 표는 계약의 역할을 요약한 것이며, 정확한 필드·자료형·필수 여부·null 허용 여부와 값 제약은 [`docs/design/tools/detector_development_pipeline/schemas/`](../design/tools/detector_development_pipeline/schemas/)의 JSON Schema를 단일 명세로 사용한다.
 
 | 공개 계약 | 생산자 | 소비자 | 저장 형식 | 역할 |
 |---|---|---|---|---|
-| [`NormalizedEvent`](../design/detector_development_pipeline/schemas/normalized-event.schema.json) | 입력·정규화기 | 탐지기 | Parquet | 정답을 제외한 공통 패킷 이벤트 |
-| [`GroundTruth`](../design/detector_development_pipeline/schemas/ground-truth.schema.json) | 입력·정규화기 | 출력 검증기 | Parquet·JSON Lines | 평가에만 사용하는 정답 구간 |
-| [`DetectionConfig`](../design/detector_development_pipeline/schemas/detection-config.schema.json) | 실험 제어기 | 탐지기 | JSON | Window, 규칙, 임계값과 지속성 설정 |
-| [`DetectionResult`](../design/detector_development_pipeline/schemas/detection-result.schema.json) | 탐지기 | 출력 검증기 | Parquet | Window별 점수, 상태와 구조화된 판정 근거 |
-| [`EvaluationPolicy`](../design/detector_development_pipeline/schemas/evaluation-policy.schema.json) | Orchestrator | 출력 검증기 | JSON | Window·Event 정렬과 평가 기준 |
-| [`EvaluationResult`](../design/detector_development_pipeline/schemas/evaluation-result.schema.json) | 출력 검증기 | 실험 제어기 | JSON·오류 사례 Parquet | 지표, 혼동 행렬과 오탐·미탐 사례 |
-| [`ExperimentRun`](../design/detector_development_pipeline/schemas/experiment-run.schema.json) | Orchestrator | 실험 제어기 | JSON | 실험 상태와 재현용 해시 기록 |
-| [`DatasetAssignment`](../design/detector_development_pipeline/schemas/dataset-assignment.schema.json) | 데이터셋 생성기 | 입력·정규화기·Orchestrator | CSV | source별 개발·검증·테스트 역할 배정 |
+| [`NormalizedEvent`](../design/tools/detector_development_pipeline/schemas/normalized-event.schema.json) | 입력·정규화기 | 탐지기 | Parquet | 정답을 제외한 공통 패킷 이벤트 |
+| [`GroundTruth`](../design/tools/detector_development_pipeline/schemas/ground-truth.schema.json) | 입력·정규화기 | 출력 검증기 | Parquet·JSON Lines | 평가에만 사용하는 정답 구간 |
+| [`DetectionConfig`](../design/tools/detector_development_pipeline/schemas/detection-config.schema.json) | 실험 제어기 | 탐지기 | JSON | Window, 규칙, 임계값과 지속성 설정 |
+| [`DetectionResult`](../design/tools/detector_development_pipeline/schemas/detection-result.schema.json) | 탐지기 | 출력 검증기 | Parquet | Window별 점수, 상태와 구조화된 판정 근거 |
+| [`EvaluationPolicy`](../design/tools/detector_development_pipeline/schemas/evaluation-policy.schema.json) | Orchestrator | 출력 검증기 | JSON | Window·Event 정렬과 평가 기준 |
+| [`EvaluationResult`](../design/tools/detector_development_pipeline/schemas/evaluation-result.schema.json) | 출력 검증기 | 실험 제어기 | JSON·오류 사례 Parquet | 지표, 혼동 행렬과 오탐·미탐 사례 |
+| [`ExperimentRun`](../design/tools/detector_development_pipeline/schemas/experiment-run.schema.json) | Orchestrator | 실험 제어기 | JSON | 실험 상태와 재현용 해시 기록 |
+| [`DatasetAssignment`](../design/tools/detector_development_pipeline/schemas/dataset-assignment.schema.json) | 데이터셋 생성기 | 입력·정규화기·Orchestrator | CSV | source별 개발·검증·테스트 역할 배정 |
 
 
 ## 4. 아키텍쳐 상세
@@ -449,7 +449,7 @@ tools/detector_development_pipeline/
 ├── feedback/    # 후보 생성, 실험 기록, 최적 설정 선택
 └── orchestrator/# 전체 단계 연결과 단계별 Grid 실행
 
-docs/design/detector_development_pipeline/
+docs/design/tools/detector_development_pipeline/
 ├── contracts.md
 ├── 01-input.md
 ├── 02-detector-core.md
