@@ -1,0 +1,31 @@
+{
+  "title": "ComponentFailure",
+  "description": "Packet Capture 또는 Detector가 감시 기능을 더 이상 지속할 수 없음을 Event Handler에 전달하는 in-process event queue 메시지다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "occurred_at",
+    "diagnostic_message"
+  ],
+  "properties": {
+    "source": {
+      "type": "string",
+      "enum": [
+        "packet_capture",
+        "detector"
+      ],
+      "description": "감시 기능을 지속할 수 없게 된 생산 구성 요소다."
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "생산 구성 요소가 감시 지속 불가능 상태를 확정한 시각이다."
+    },
+    "diagnostic_message": {
+      "type": "string",
+      "minLength": 1,
+      "description": "생산 구성 요소가 받은 stderr, 운영체제 오류 문자열 또는 예외 메시지 가운데 실패 원인을 나타내는 짧은 개발자용 원문이다."
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "produces": [
+    {
+      "name": "NormalizedEvent",
+      "interaction_type": "event",
+      "producer": {
+        "name": "Packet Capture",
+        "runtime_form": "wipsd 데몬 내부의 전용 Capture Thread"
+      },
+      "consumer": {
+        "name": "Detector",
+        "runtime_form": "wipsd 데몬 내부의 단일 Detector Worker"
+      },
+      "transport": {
+        "process_boundary": "same_process",
+        "mechanism": "bounded_in_memory_queue",
+        "exchange_pattern": "asynchronous_one_way"
+      },
+      "payload_schema": "../../detector_development_pipeline/schemas/normalized-event.schema.json",
+      "payload_binding": {
+        "representation": "immutable_in_process_object",
+        "serialization": "none",
+        "field_semantics": {
+          "source_id": "Packet Capture가 시작한 하나의 Capture Session을 식별한다. 같은 세션에서 생산된 모든 NormalizedEvent가 같은 값을 공유한다.",
+          "source_record_id": "Capture Session 안에서 각 정규화 이벤트를 고유하게 식별하고 동일한 event_time의 이벤트 순서를 구분한다.",
+          "event_time": "캡처 계층이 관찰한 패킷 시각을 UTC Unix epoch seconds로 표현한다."
+        },
+        "ordering": [
+          "event_time",
+          "source_record_id"
+        ],
+        "nullable_capture_metadata": [
+          "signal_dbm",
+          "channel",
+          "frequency"
+        ],
+        "offline_artifact_metadata": "참조 스키마의 x-artifact는 Parquet 영속 산출물 설명이며 bounded in-memory queue 전달에는 적용되지 않는다."
+      },
+      "description": "비동기 이벤트 상호작용이다. Capture Thread가 수집한 패킷을 탐지 입력 형태로 정규화했을 때 생성되며, Detector Worker가 입력 순서에 따라 소비한다."
+    },
+    {
+      "name": "ComponentFailure",
+      "interaction_type": "event",
+      "producer": {
+        "name": "Packet Capture",
+        "runtime_form": "wipsd 데몬 내부의 전용 Capture Thread"
+      },
+      "consumer": {
+        "name": "Event Handler",
+        "runtime_form": "wipsd 데몬 내부의 이벤트 처리 구성 요소"
+      },
+      "transport": {
+        "process_boundary": "same_process",
+        "mechanism": "in_process_event_queue",
+        "exchange_pattern": "asynchronous_one_way"
+      },
+      "payload_schema": "../schemas/component-failure.schema.json",
+      "description": "비동기 중단 이벤트 상호작용이다. Packet Capture가 패킷 수집 또는 정규화 기능을 더 이상 지속할 수 없을 때 생성된다. Event Handler는 상세 원인에 따라 분기하지 않고 감시 기능을 중단한 뒤 실패 사실을 기록하고 감시 실패 알림으로 변환한다. 상세 원인 처리와 디버그 정보는 Packet Capture 내부 영역에 속한다."
+    }
+  ],
+  "consumes": [
+    {
+      "name": "RawPacketStream",
+      "producer": "Linux wireless capture source",
+      "source": "external",
+      "description": "Packet Capture가 Linux 무선 인터페이스와 패킷 캡처 기능을 통해 소비하는 프로젝트 외부 입력이다."
+    }
+  ]
+}

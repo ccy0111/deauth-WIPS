@@ -1,0 +1,22 @@
+{
+  "title": "NotificationEvent",
+  "description": "Event Handler가 Notification Bridge에 전달하는 Linux 데스크톱 알림 내용이다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "body"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Linux 데스크톱 알림의 한 줄 제목이다. 공격 알림은 '공격이 탐지되었습니다'처럼 표현한다."
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "description": "사용자에게 전달하는 짧은 안내 본문이다. 공격 알림은 '안전을 위해 네트워크 연결을 중단하세요'처럼 표현한다."
+    }
+  }
+}
