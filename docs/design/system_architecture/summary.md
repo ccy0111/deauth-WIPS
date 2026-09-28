@@ -29,7 +29,7 @@
 
 #### NormalizedEvent
 
-Packet Capture가 관찰한 패킷 한 건에서 시각, 주소, 프레임 종류, 사유 코드와 신호 세기처럼 공격 탐지에 사용하는 정보만 추출한 값이다. Detector는 원본 패킷 전체를 직접 해석하지 않고 이 이벤트를 입력으로 사용한다.
+Packet Capture가 관찰한 패킷 한 건에서 시각, 주소, 프레임 종류, 사유 코드와 신호 세기처럼 공격 탐지에 사용하는 정보만 추출한 값. 
 
 ```json
 {
@@ -71,8 +71,8 @@ Detector가 여러 `NormalizedEvent`를 하나의 시간 Window로 묶어 판정
 
 #### ComponentFailure
 
-Packet Capture 또는 Detector가 감시를 계속할 수 없는 상황을 Event Handler에 알리는 값.
-공실패가 발생한 구성 요소와 시각, 운영체제나 라이브러리가 제공한 진단 메시지를 포함함
+Packet Capture 또는 Detector가 작업을 계속할 수 없는 상황을 Event Handler에 알리는 값.
+실패가 발생한 구성 요소와 시각, 운영체제나 라이브러리가 제공한 진단 메시지를 포함함
 
 ```json
 {
@@ -109,9 +109,8 @@ wipsd
 Linux 데스크톱 알림 서비스
 ```
 
-Packet Capture, Detector와 Event Handler는 하나의 데몬 프로세스(wips) 안에서 동작한다. Desktop App은 데몬과 별도의 프로세스로 존재하며 사용자가 실행하거나 데스크톱 로그인 과정에서 자동으로 실행된다.
-
-데몬은 Desktop App의 화면 표시 여부와 독립된 백그라운드 감시 서비스로 표현된다. 공격 탐지와 감시 중단은 Event Handler에서 생성되어 사용자 세션의 Linux 데스크톱 알림 서비스로 전달된다.
+Packet Capture, Detector와 Event Handler는 하나의 데몬 프로세스(wips) 안에서 동작함
+Desktop App은 데몬과 별도의 프로세스로 존재하며 사용자가 아이콘을 클릭해 실행하는 리눅스 프로그램임
 
 ### 2.1 계층별 역할
 
