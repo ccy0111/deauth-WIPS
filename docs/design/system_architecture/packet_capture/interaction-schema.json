@@ -16,7 +16,7 @@
         "mechanism": "bounded_in_memory_queue",
         "exchange_pattern": "asynchronous_one_way"
       },
-      "payload_schema": "../../tools/detector_development_pipeline/schemas/normalized-event.schema.json",
+      "payload_schema": "../../tools/detector_parameter_tuner/schemas/normalized-event.schema.json",
       "payload_binding": {
         "representation": "immutable_in_process_object",
         "serialization": "none",

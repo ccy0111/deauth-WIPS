@@ -5,7 +5,7 @@ Input, Detector, Evaluator와 Feedback을 호출해 3단계 파라미터 탐색�
 AWID3 Parquet 입력을 읽으려면 실행 환경에 `pyarrow`가 필요하다.
 
 ```bash
-python3 -m tools.detector_development_pipeline.orchestration \
+python3 -m tools.detector_parameter_tuner.orchestration \
   data/processed/awid3/deauth_selected \
   data/processed/awid3/deauth_selected/splits/split-v1/assignment.csv \
   tuning-result

@@ -6,7 +6,7 @@ from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from collections.abc import Iterable
 
-from tools.detector_development_pipeline.models import (
+from tools.detector_parameter_tuner.models import (
     DetectionResult,
     DetectionState,
     DetectorParams,

@@ -1,11 +1,11 @@
 # Detector Core
 
-정규화된 패킷 이벤트를 시간 Window로 묶어 BSSID별 Deauthentication burst를 판정한다. 공개 계약과 판정 규칙은 `docs/design/tools/detector_development_pipeline/02-detector-core.md`를 따른다.
+정규화된 패킷 이벤트를 시간 Window로 묶어 BSSID별 Deauthentication burst를 판정한다. 공개 계약과 판정 규칙은 `docs/design/tools/detector_parameter_tuner/02-detector-core.md`를 따른다.
 
 ## 공개 함수
 
 ```python
-from tools.detector_development_pipeline.detector import detect
+from tools.detector_parameter_tuner.detector import detect
 
 results = detect(events, params)
 ```
