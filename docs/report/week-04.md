@@ -1,10 +1,10 @@
-# 4주차 - 탐지 규칙 개발 및 하이퍼 파라미터 탐색
+# 4주차 - 탐지기 파라미터 튜닝 결과
 
 ## 1. 목표
 
-실제 시스템에서 동작할 Deauthentication 공격 탐지기의 규칙을 개발하고, 여러 하이퍼 파라미터 조합을 탐색해 성능이 좋은 설정을 선택한다.
+실제 시스템에서 동작할 Deauthentication 공격 탐지기의 여러 하이퍼 파라미터 조합을 탐색해 성능이 좋은 설정을 선택한다.
 
-## 2. 탐지기 개발 아키텍쳐
+## 2. 파라미터 튜너 구조
 
 | 계층 | 역할 |
 |---|---|
@@ -53,7 +53,7 @@ Precision, TP, TN, FP, FN과 WARNING 비율은 결과 확인과 디버깅에 사
 후보와 선택 결과는 다음 구조로 유지한다.
 
 ```text
-tools/detector_development_pipeline/tuning-result/
+tools/detector_parameter_tuner/tuning-result/
 ├── stage-01-window-and-burst/
 │   ├── candidates/
 │   └── selected.json

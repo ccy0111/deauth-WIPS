@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from tools.detector_development_pipeline.models import EvaluationResult
+from tools.detector_parameter_tuner.models import EvaluationResult
 
 
 def select_top(

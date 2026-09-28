@@ -4,7 +4,7 @@
   "title": "RuntimeDetectionResult",
   "description": "Detector가 완료된 각 Window마다 생성하고 Event Handler가 소비하는 런타임 탐지 판정 결과다. 오프라인 실험의 experiment_id는 포함하지 않는다.",
   "x-related-contracts": {
-    "offline_artifact": "../../tools/detector_development_pipeline/schemas/detection-result.schema.json",
+    "offline_artifact": "../../tools/detector_parameter_tuner/schemas/detection-result.schema.json",
     "difference": "오프라인 산출물은 experiment_id와 config_hash를 추가해 실험과 튜닝 설정을 추적한다. 런타임 계약은 이 튜닝 메타데이터를 포함하지 않는다."
   },
   "type": "object",

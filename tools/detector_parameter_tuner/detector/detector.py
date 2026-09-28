@@ -1,4 +1,4 @@
-"""Window-based deauthentication detector defined by the DDP contract."""
+"""Window-based deauthentication detector used by the parameter tuner."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from tools.detector_development_pipeline.models import (
+from tools.detector_parameter_tuner.models import (
     DetectionEvidence,
     DetectionResult,
     DetectionState,

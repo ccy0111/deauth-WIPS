@@ -36,7 +36,7 @@
 | `summary.json` | split 버전, 목표 비율, seed, 그룹화 정책, 실제 분포, 입력·assignment 해시 |
 | `README.md` | 해당 split의 생성 방법, 실제 결과, 사용 규칙과 알려진 한계 |
 
-분할 산출물은 탐지기 개발 파이프라인의 입력 계약이다. Input Adapter와 Orchestrator는 `assignment.csv`에 공개된 역할과 데이터 위치만 소비하며, 분할 알고리즘의 내부 구현에 의존하지 않는다. Detector Core에는 역할과 정답 라벨을 전달하지 않는다.
+분할 산출물은 탐지기 파라미터 튜너의 입력 계약이다. Input Adapter와 Orchestrator는 `assignment.csv`에 공개된 역할과 데이터 위치만 소비하며, 분할 알고리즘의 내부 구현에 의존하지 않는다. Detector Core에는 역할과 정답 라벨을 전달하지 않는다.
 
 ## 파이프라인 적용 순서
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from tools.detector_development_pipeline.models import (
+from tools.detector_parameter_tuner.models import (
     GroundTruth,
     GroundTruthLabel,
     NormalizedEvent,

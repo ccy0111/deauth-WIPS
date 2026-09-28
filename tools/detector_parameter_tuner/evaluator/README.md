@@ -6,7 +6,7 @@ packet 단위 `GroundTruth`와 비교하여 `EvaluationResult`를 만든다.
 ## 공개 함수
 
 ```python
-from tools.detector_development_pipeline.evaluator import evaluate
+from tools.detector_parameter_tuner.evaluator import evaluate
 
 result = evaluate(detections, ground_truth, params)
 ```
