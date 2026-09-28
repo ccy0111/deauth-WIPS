@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+# 알림에 들어갈 제목과 본문
 
 @dataclass(frozen=True)
 class NotificationEvent:
