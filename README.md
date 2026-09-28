@@ -10,14 +10,7 @@ Deauth WIDS는 Wi-Fi 연결을 강제로 끊는 **Deauthentication 공격**을 �
 
 ## 🛠️ 기술 스택
 
-- Python 가상환경은 저장소 루트의 `.venv`를 사용한다.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
 ```
-
-가상환경을 활성화하지 않고 `.venv/bin/python`을 직접 사용해도 된다.
 
 ## 👥 참여자
