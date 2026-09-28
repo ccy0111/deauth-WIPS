@@ -1,9 +1,73 @@
-# 4. 피드백·실험 제어 단계 요구사항
+# 4. Feedback 계층
 
-Experiment Controller는 튜닝 탐색 공간에서 후보 `DetectionConfig`를 만들고 Detector Core와 Evaluator 실행을 조정하며 모든 산출물을 실험 단위로 보존한다. Detector Core의 현재 설정을 직접 덮어쓰지 않는다. 각 후보는 불변 JSON으로 생성하고 단계 번호와 정규화된 설정 hash의 앞 12자리로 `experiment_id`를 부여한다. 동일한 dataset, code, config hash의 완료 실험은 재실행하지 않으며 실패·중단 실험은 `run.json` 상태를 통해 안전하게 재개할 수 있어야 한다.
+## 입력
 
-탐색 범위는 `docs/design/tools/detector_development_pipeline/rule-tuning-grid.json`을 단일 출처로 사용한다. 제약식을 통과한 조합만 만들고 전체 Cartesian product를 기본 실행하지 않는다. 먼저 Window 구조, Deauth 개수 기준과 burst 간격을 함께 탐색하고, 선택된 값에서 상태 임계값을 탐색한 뒤 지속 Window 수를 조정하는 staged grid search를 따른다. 단계마다 고정된 값과 변경된 값을 기록하고, 후보 탈락 이유를 보존한다. 병렬 실행 시에도 서로 다른 실험 디렉터리를 사용해 산출물 충돌을 방지한다.
+- 후보별 `EvaluationResult`
 
-설정 선택은 검증 세트에서만 수행한다. `rule-tuning-grid.json`의 `false_alerts_per_hour_budget`을 초과하거나 해당 지표를 계산할 수 없는 후보는 선택 대상에서 제외한다. 초기 개발 상한은 1.0회/시간이며 운영 배치 전 실제 요구사항으로 다시 버전 관리한다. 예산 안의 후보 중 `event_recall`을 최대화하며, 동률이면 event F1, Window F1, 탐지 지연 순으로 비교한다. 오탐 예산이 없으면 무제한으로 간주하지 않고 설정 선택을 실패시킨다.
+## 출력
 
-3단계에서 선택된 설정은 별도 `selected-config.json`으로 복사하고 원본 실험 설정을 유지한다. 별도의 최종 validation 재실행 없이 해당 설정을 테스트 세트에서 한 번만 평가한다. 테스트 결과는 새 후보 생성에 사용하지 않으며, 테스트를 보고 수정하면 새 split·threshold 버전으로 실험을 다시 시작한다. 완료 조건은 임의 실험의 설정, 데이터, 코드, 예측과 지표를 역추적하고 동일 조건으로 재현할 수 있는 상태다.
+- 후보별 평가 기록
+- 평가 지표로 정렬된 후보 목록
+- 다음 단계로 넘길 상위 후보
+- 최종 선택된 `DetectorParams`
+
+## 주요 기능
+
+- 각 `EvaluationResult`를 후보별 JSON으로 저장하는 기능을 담당한다.
+- 모든 Stage에서 같은 평가 기준으로 후보를 비교하는 기능을 담당한다.
+- 평가 결과를 사람이 확인할 수 있는 정렬된 형태로 정리하는 기능을 담당한다.
+- Stage별 통과 개수에 맞춰 다음 단계 후보 또는 최종 `DetectorParams`를 선택하는 기능을 담당한다.
+
+## 후보 평가 기준
+
+모든 Stage에서 다음 순서로 후보를 정렬한다. 앞선 기준의 값이 같은 경우에만 다음 기준을 사용한다.
+
+| 순서 | 기준 | 정렬 방향 | 의미 |
+|---:|---|---|---|
+| 1 | `f1` | 높은 값 우선 | 탐지 성공과 오탐의 균형이 좋은 후보를 우선한다. |
+| 2 | `recall` | 높은 값 우선 | 같은 F1이면 실제 공격을 덜 놓치는 후보를 우선한다. |
+| 3 | 후보 번호 | 낮은 번호 우선 | 두 지표가 같을 때 결과를 항상 동일하게 선택한다. |
+
+`null`인 지표는 해당 정렬 기준에서 가장 낮은 순위로 처리한다. TP, TN, FP, FN, `precision`, `evaluated_windows`, `warning_count`, `warning_rate`는 결과 확인과 디버깅에 사용하며 별도의 정렬 기준으로 중복 사용하지 않는다.
+
+## Stage별 통과 개수
+
+| Stage | 평가 후보 | 다음 단계로 넘기는 후보 |
+|---:|---|---:|
+| 1 | 유효한 Window·burst 조합 | 상위 5개 |
+| 2 | Stage 1의 5개 후보와 유효한 상태 임계값 조합 | 상위 3개 |
+| 3 | Stage 2의 3개 후보와 ATTACK 후보 수 기준 조합 | 최종 1개 |
+
+Stage 1은 246개, Stage 2는 85개, Stage 3은 12개 후보를 평가하므로 전체 탐색은 총 343회 실행한다.
+
+## 결과 저장 구조
+
+각 후보는 실행 순서대로 번호를 붙여 하나의 `EvaluationResult` JSON으로 저장한다. 후보 파일 안에 `detector_params`가 있으므로 파일명에 파라미터나 해시를 넣지 않는다.
+
+```text
+tuning-result/
+├── stage-01-window-and-burst/
+│   ├── candidates/
+│   │   ├── candidate-0001.json
+│   │   ├── candidate-0002.json
+│   │   └── ...
+│   └── selected.json
+├── stage-02-thresholds/
+│   ├── candidates/
+│   │   └── ...
+│   └── selected.json
+├── stage-03-attack-count/
+│   ├── candidates/
+│   │   └── ...
+│   └── selected.json
+└── final-test.json
+```
+
+| 경로 | 저장 내용 |
+|---|---|
+| `stage-01-window-and-burst/` | Window와 burst 관련 파라미터 후보의 validation 결과 |
+| `stage-02-thresholds/` | Stage 1 상위 5개 조합에서 실행한 상태 임계값 후보의 validation 결과 |
+| `stage-03-attack-count/` | Stage 2 상위 3개 조합에서 실행한 ATTACK 후보 수 기준의 validation 결과 |
+| `candidates/candidate-NNNN.json` | 후보 하나의 `detector_params`와 평가 지표 |
+| `selected.json` | 해당 단계에서 통과한 5개, 3개 또는 최종 1개의 `EvaluationResult` 목록 |
+| `final-test.json` | 세 단계에서 선택된 최종 파라미터의 test 평가 결과 |

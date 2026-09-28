@@ -1,5 +1,5 @@
-"""Independent evaluation stage for detection pipeline artifacts."""
+"""Public interface for the detector result evaluator."""
 
-from .evaluator import EvaluationPolicy, evaluate
+from .evaluator import evaluate
 
-__all__ = ["EvaluationPolicy", "evaluate"]
+__all__ = ["evaluate"]

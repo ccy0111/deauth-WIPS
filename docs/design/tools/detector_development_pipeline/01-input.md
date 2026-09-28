@@ -1,9 +1,49 @@
-# 1. 입력·정규화 단계 요구사항
+# 1. 입력 계층
 
-이 단계의 목적은 CSV와 PCAP의 저장 방식 차이를 제거하고 Detector Core가 동일하게 소비할 수 있는 `NormalizedEvent`를 만드는 것이다. CSV Adapter와 PCAP Adapter는 같은 출력 스키마를 구현해야 하며, 파싱 라이브러리의 객체를 다음 단계로 노출하지 않는다. AWID3 CSV의 `Label`은 이벤트에서 분리해 GroundTruth 생성 경로로만 전달한다. PCAP에는 정답이 내장돼 있다고 가정하지 않으며, 공식 annotation이나 CSV 대응 정보가 없으면 평가 가능한 데이터로 표시하지 않는다.
+## 입력
 
-변환기는 원본을 수정하지 않고 chunk 또는 stream 방식으로 처리해야 한다. 각 이벤트에는 원본 파일과 행·프레임으로 돌아갈 수 있는 `source_id`, `source_record_id`를 부여한다. 여러 파일에서 `frame.number`가 반복될 수 있으므로 이를 단독 식별자로 사용하지 않는다. 시간은 `event_time`으로 정규화하되 원본의 시간대, 정밀도, 캡처 시작점을 metadata에 기록한다. 자료형 변환 실패와 결측값은 조용히 임의 값으로 치환하지 않고 null 및 품질 통계로 남긴다.
+- `data/processed/awid3/deauth_selected/` 아래의 AWID3 Parquet 파일
+- `splits/split-v1/assignment.csv`
+- Parquet의 `Label` 열
 
-산출물은 `NormalizedEvent` Parquet, GroundTruth, schema, manifest, 품질 보고서로 구성한다. manifest에는 원본 해시, 행 수, 시간 범위, 파티션과 label 분포를 기록한다. 정규화 실행은 결정적이어야 하며 동일한 원본과 변환기 버전으로 생성한 산출물의 행 수·스키마·해시를 검증한다. 데이터 누수 방지를 위해 Label, 공격 파일명, 공식 공격 frame 범위처럼 정답을 직접 드러내는 값은 탐지용 이벤트 필드에 포함하지 않는다.
+## 출력
 
-이 단계는 입력 스키마나 변환 코드가 바뀔 때만 다시 수행한다. 파라미터 튜닝 반복마다 CSV나 PCAP을 재파싱하지 않는다. 완료 조건은 CSV와 PCAP이 동일한 계약을 만족하고, Detector Core 없이도 스키마·시간 정렬·원본 추적·GroundTruth 분리를 자동 검증할 수 있는 상태다.
+- `development`, `validation`, `test` 역할별 `NormalizedEvent`
+- 각 이벤트와 대응하는 평가용 GroundTruth
+
+## 주요 기능
+
+- `assignment.csv`를 읽어 역할별 Parquet 파일을 선택하는 기능을 담당한다.
+- AWID3 열을 Detector가 사용하는 `NormalizedEvent`로 변환하는 기능을 담당한다.
+- `Label`을 Detector 입력에서 분리하고 Evaluator용 GroundTruth로 제공하는 기능을 담당한다.
+- 이벤트를 `source_id`, `event_time`, 원본 `source_row` 기준으로 탐지기가 처리할 수 있는 순서로 제공하는 기능을 담당한다.
+
+## AWID3 열 매핑
+
+`assignment.csv`에서 요청한 `dataset_role`의 행만 선택하고, 각 행의 `parquet_file`을 데이터셋 루트 아래의 상대 경로로 해석한다.
+
+| 출력 필드 | AWID3 원본 | 변환 |
+|---|---|---|
+| `source_id` | `assignment.csv`의 `source_id` | 문자열 그대로 사용 |
+| `source_record_id` | Parquet의 `source_row` | 정수를 문자열로 변환 |
+| `event_time` | `frame.time_epoch`, `frame.time` | UTC Unix epoch 초로 변환하고 아래 시간 규칙 적용 |
+| `frame_type` | `wlan.fc.type` | 빈 값은 `None`, 나머지는 정수로 변환 |
+| `frame_subtype` | `wlan.fc.subtype` | 빈 값은 `None`, 나머지는 정수로 변환 |
+| `sa` | `wlan.sa` | 앞뒤 공백 제거 및 소문자 변환, 빈 값은 `None` |
+| `da` | `wlan.da` | 앞뒤 공백 제거 및 소문자 변환, 빈 값은 `None` |
+| `bssid` | `wlan.bssid` | 앞뒤 공백 제거 및 소문자 변환, 빈 값은 `None` |
+| `sequence_number` | `wlan.seq` | 빈 값은 `None`, 나머지는 정수로 변환 |
+| `retry` | `wlan.fc.retry` | 아래 boolean 규칙으로 변환 |
+| GroundTruth `group_key` | 정규화한 `wlan.bssid` | BSSID가 없으면 `<missing>` 사용 |
+| GroundTruth `label` | `Label` | `Normal` 또는 `Deauth`로 변환 |
+
+`NormalizedEvent`와 대응하는 GroundTruth는 동일한 `source_id`, `source_record_id`, `event_time`을 사용한다. GroundTruth의 `group_key`는 Detector가 사용하는 BSSID 그룹과 동일하다. `Label`은 GroundTruth를 만든 뒤 `NormalizedEvent`에서 제외한다.
+
+## 변환 규칙
+
+- `event_time`은 `frame.time_epoch`을 숫자로 변환한다. `frame.time`에 `HH:MM:SS.소수부`가 있으면 `int(frame.time_epoch) + 0.소수부`를 사용해 소수 초 정밀도를 보완하고, 없으면 변환한 `frame.time_epoch`을 그대로 사용한다.
+- 문자열은 앞뒤 공백을 제거한 뒤 처리한다. 빈 문자열과 결측값은 nullable 필드에서 `None`으로 변환한다.
+- `retry`는 대소문자를 무시한다. `1`, `true`, `yes`, `set`은 `True`, `0`, `false`, `no`, `unset`, `not set`은 `False`, 빈 값은 `None`으로 변환한다. 그 밖의 값은 입력 오류로 처리한다.
+- `Label`은 공백을 제거한 결과가 정확히 `Normal` 또는 `Deauth`여야 한다. 다른 값은 임의로 정상 처리하지 않고 입력 오류로 처리한다.
+- `source_id`, `source_row`, `frame.time_epoch`, `Label`이 없거나 변환할 수 없으면 해당 파일을 조용히 건너뛰지 않고 입력 오류로 처리한다.
+- 정렬은 `source_id`, `event_time`, 숫자형 `source_row` 순서로 수행한다. `source_record_id`는 정렬이 끝난 뒤 문자열로 제공한다.

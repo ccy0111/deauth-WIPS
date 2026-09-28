@@ -1,0 +1,21 @@
+{
+  "detector_params": {
+    "window_size": 0.5,
+    "window_stride": 0.5,
+    "deauth_count_threshold": 10,
+    "burst_gap_seconds": 0.1,
+    "warning_threshold": 0.5,
+    "attack_threshold": 0.8,
+    "attack_count_threshold": 1
+  },
+  "true_positive": 58,
+  "true_negative": 69,
+  "false_positive": 0,
+  "false_negative": 2,
+  "precision": 1.0,
+  "recall": 0.9666666666666667,
+  "f1": 0.9830508474576272,
+  "evaluated_windows": 129,
+  "warning_count": 2,
+  "warning_rate": 0.015503875968992248
+}

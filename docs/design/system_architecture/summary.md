@@ -20,7 +20,7 @@
 | Detector | 정규화 이벤트를 Window 단위로 처리하고 규칙, 점수와 상태를 계산하는 탐지 계층 |
 | Event Handler | Packet Capture와 Detector에서 발생한 탐지 결과 및 에러를 수집해 기록과 Linux 데스크톱 알림으로 변환하는 백그라운드 계층 |
 | NormalizedEvent | 수집한 패킷에서 공격 탐지에 필요한 정보만 추출해 Detector가 읽을 수 있도록 구성한 패킷 이벤트 |
-| DetectionResult | 특정 Window의 탐지 상태, 점수와 판단 근거를 표현하는 탐지 결과 |
+| DetectionResult | 특정 Window의 탐지 상태, 점수와 판단 근거를 표현하는 런타임 탐지 결과 |
 | Desktop App | 사용자의 실행과 조작을 받아 감시 시작, 환경 설정과 결과 요약을 제공하는 그래픽 프로그램 계층 |
 | NotificationEvent | 공격 탐지 또는 감시 중단처럼 사용자의 인지가 필요한 상황을 데스크톱 알림 정보로 표현한 이벤트 |
 | [Notification Bridge](https://specifications.freedesktop.org/notification/latest-single/) | NotificationEvent를 세션 알림 서비스로 전달하는 백그라운드 연결 요소 (링크 참조) |
@@ -54,16 +54,28 @@ Detector가 여러 `NormalizedEvent`를 하나의 시간 Window로 묶어 판정
 
 ```json
 {
+  "schema_version": "1.0",
   "source_id": "capture-session-01",
   "window_start": 1790542800.0,
   "window_end": 1790542801.0,
-  "group_key": "source-and-bssid-group-01",
+  "group_key": "bssid=02:00:00:00:00:03",
   "state": "ATTACK",
-  "normalized_score": 0.92,
+  "normalized_score": 1.0,
   "activated_rule_ids": ["deauth.burst_count"],
   "evidence": {
     "deauth.burst_count": {
-      "observed_count": 24
+      "available": true,
+      "score": 1.0,
+      "activated": true,
+      "values": {
+        "raw_deauth_count": 24,
+        "deduplicated_deauth_count": 20,
+        "duplicate_retry_count": 4,
+        "maximum_burst_count": 20,
+        "deauth_count_threshold": 10,
+        "burst_gap_seconds": 1.0
+      },
+      "reason": null
     }
   }
 }

@@ -1,15 +1,10 @@
-"""Feedback and experiment-control tools for rule tuning."""
+"""Public API for persisting and selecting detector tuning results."""
 
-from .feedback_controller import (
-    CandidateGenerator,
-    ExperimentStore,
-    ValidationSelector,
-    canonical_hash,
-)
+from .feedback import save_candidate, save_final_test, save_selected, select_top
 
 __all__ = [
-    "CandidateGenerator",
-    "ExperimentStore",
-    "ValidationSelector",
-    "canonical_hash",
+    "save_candidate",
+    "save_final_test",
+    "save_selected",
+    "select_top",
 ]
