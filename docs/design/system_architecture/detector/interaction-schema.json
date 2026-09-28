@@ -22,7 +22,7 @@
         "serialization": "none",
         "emission": "completed_window"
       },
-      "description": "비동기 탐지 이벤트 상호작용이다. Detector Worker가 각 Window의 상태와 판단 근거를 확정할 때마다 생성된다. NORMAL, WARNING과 ATTACK 상태를 모두 전달하며, Event Handler가 각 결과의 기록과 사용자 알림 흐름을 결정한다."
+      "description": "비동기 탐지 이벤트 상호작용이다. Detector Worker가 각 Window의 상태와 판단 근거를 확정할 때마다 런타임 DetectionResult를 생성한다. NORMAL, WARNING과 ATTACK 상태를 모두 전달하며 실험과 튜닝 메타데이터는 포함하지 않는다. Event Handler가 각 결과의 기록과 사용자 알림 흐름을 결정한다."
     },
     {
       "name": "ComponentFailure",

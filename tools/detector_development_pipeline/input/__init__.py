@@ -1,14 +1,5 @@
-"""Input adapters and artifact writer for normalized detector events."""
+"""AWID3 input adapter for the detector development pipeline."""
 
-from .adapters import Awid3CsvAdapter, PcapTsharkAdapter
-from .models import GroundTruth, NormalizedEvent, QualityReport
-from .writer import ArtifactWriter
+from .loader import load_dataset
 
-__all__ = [
-    "ArtifactWriter",
-    "Awid3CsvAdapter",
-    "GroundTruth",
-    "NormalizedEvent",
-    "PcapTsharkAdapter",
-    "QualityReport",
-]
+__all__ = ["load_dataset"]

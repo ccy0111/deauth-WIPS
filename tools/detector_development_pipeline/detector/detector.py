@@ -1,165 +1,241 @@
-"""Windowing, rule scoring and deterministic state stabilization."""
+"""Window-based deauthentication detector defined by the DDP contract."""
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
-from math import floor
-from typing import Iterable
 
-from .config import DetectionConfig
-from .models import DetectionResult, DetectionState, NormalizedEvent, Window
-from .rules import RuleContext, RuleRegistry
-
-
-@dataclass(slots=True)
-class _GroupState:
-    attack_streak: int = 0
-    last_window_start: float | None = None
+from tools.detector_development_pipeline.models import (
+    DetectionEvidence,
+    DetectionResult,
+    DetectionState,
+    DetectorParams,
+    NormalizedEvent,
+)
 
 
-class Detector:
-    """Pure detector: no file I/O, labels, datasets, metrics, or persistence."""
+ATTACK_COUNT_WINDOW_SECONDS = 1.0
+MISSING_GROUP_KEY = "<missing>"
 
-    def __init__(self, registry: RuleRegistry | None = None) -> None:
-        self._registry = registry or RuleRegistry()
 
-    def run(
-        self,
-        events: Iterable[NormalizedEvent],
-        config: DetectionConfig,
-        experiment_id: str,
-    ) -> list[DetectionResult]:
-        config.validate()
-        if not experiment_id:
-            raise ValueError("experiment_id must be non-empty")
-        ordered = self._validate_order(tuple(events))
-        windows = self._make_windows(ordered, config)
-        states: dict[tuple[str, str], _GroupState] = defaultdict(_GroupState)
-        return [
-            self._evaluate(window, config, experiment_id, states)
-            for window in windows
-        ]
+@dataclass(frozen=True, slots=True)
+class _IntermediateResult:
+    source_id: str
+    window_start: float
+    window_end: float
+    group_key: str
+    state: DetectionState
+    score: float
+    evidence: DetectionEvidence
 
-    @staticmethod
-    def _validate_order(
-        events: tuple[NormalizedEvent, ...],
-    ) -> tuple[NormalizedEvent, ...]:
-        last: dict[str, tuple[float, str]] = {}
-        for event in events:
-            key = (event.event_time, event.source_record_id)
-            if event.source_id in last and key < last[event.source_id]:
-                raise ValueError(
-                    f"events for source {event.source_id!r} are not ordered by "
-                    "event_time and source_record_id"
-                )
-            last[event.source_id] = key
-        return events
 
-    @staticmethod
-    def _group_key(event: NormalizedEvent, fields: tuple[str, ...]) -> str:
-        return "|".join(
-            f"{field}={getattr(event, field) if getattr(event, field) is not None else '<null>'}"
-            for field in fields
+def detect(
+    events: Iterable[NormalizedEvent], params: DetectorParams
+) -> list[DetectionResult]:
+    """Detect deauthentication bursts in a finite normalized-event stream.
+
+    Events are grouped by capture session. Each session's first event anchors its
+    first window; only non-empty windows and groups present in a window produce
+    results. The input contract promises chronological order, but sorting here
+    also makes direct library calls deterministic.
+    """
+
+    events_by_source: dict[str, list[NormalizedEvent]] = defaultdict(list)
+    source_order: list[str] = []
+    for event in events:
+        if event.source_id not in events_by_source:
+            source_order.append(event.source_id)
+        events_by_source[event.source_id].append(event)
+
+    results: list[DetectionResult] = []
+    for source_id in source_order:
+        source_events = sorted(
+            events_by_source[source_id],
+            key=lambda event: (
+                event.event_time,
+                _source_record_sort_key(event.source_record_id),
+            ),
         )
+        results.extend(_detect_source(source_id, source_events, params))
+    return results
 
-    def _make_windows(
-        self,
-        events: tuple[NormalizedEvent, ...],
-        config: DetectionConfig,
-    ) -> tuple[Window, ...]:
-        buckets: dict[tuple[str, str, float], list[NormalizedEvent]] = defaultdict(list)
-        for event in events:
-            group_key = self._group_key(event, config.group_fields)
-            latest_index = floor(event.event_time / config.window_stride)
-            overlap_count = int(config.window_size / config.window_stride) + 1
-            for index in range(latest_index - overlap_count, latest_index + 1):
-                start = index * config.window_stride
-                if start <= event.event_time < start + config.window_size:
-                    buckets[(event.source_id, group_key, start)].append(event)
-        windows = [
-            Window(source_id, group_key, start, start + config.window_size, tuple(items))
-            for (source_id, group_key, start), items in buckets.items()
-        ]
-        return tuple(sorted(windows, key=lambda item: (item.source_id, item.start, item.group_key)))
 
-    def _evaluate(
-        self,
-        window: Window,
-        config: DetectionConfig,
-        experiment_id: str,
-        states: dict[tuple[str, str], _GroupState],
-    ) -> DetectionResult:
-        weighted_score = 0.0
-        available_weight = 0.0
-        activated: list[str] = []
-        evidence: dict[str, dict[str, object]] = {}
+def _source_record_sort_key(value: str) -> tuple[int, int | str]:
+    try:
+        return (0, int(value))
+    except ValueError:
+        return (1, value)
 
-        for rule_config in config.active_rules:
-            rule = self._registry.get(rule_config.rule_id)
-            if rule is None:
-                raise ValueError(f"active rule is not registered: {rule_config.rule_id}")
-            outcome = rule.evaluate(
-                window,
-                RuleContext(
-                    options=rule_config.options,
-                    deauth_count_threshold=config.deauth_count_threshold,
-                    burst_gap_seconds=config.burst_gap_seconds,
-                ),
+
+def _detect_source(
+    source_id: str,
+    events: list[NormalizedEvent],
+    params: DetectorParams,
+) -> list[DetectionResult]:
+    if not events:
+        return []
+
+    source_results: list[DetectionResult] = []
+    candidate_times: list[float] = []
+    first_time = events[0].event_time
+    last_time = events[-1].event_time
+    event_times = [event.event_time for event in events]
+    window_start = first_time
+
+    while window_start <= last_time:
+        window_end = window_start + params.window_size
+        first_index = bisect_left(event_times, window_start)
+        last_index = bisect_right(event_times, window_end)
+        window_events = events[first_index:last_index]
+        if window_events:
+            intermediate = _classify_window(
+                source_id, window_start, window_end, window_events, params
             )
-            outcome.validate()
-            evidence[rule_config.rule_id] = {
-                "available": outcome.available,
-                "score": outcome.score if outcome.available else None,
-                "activated": outcome.activated,
-                "values": dict(outcome.evidence),
-                "reason": outcome.unavailable_reason,
-            }
-            if not outcome.available:
-                continue
-            available_weight += rule_config.weight
-            weighted_score += outcome.score * rule_config.weight
-            if outcome.activated:
-                activated.append(rule_config.rule_id)
+            current_candidates = [
+                result
+                for result in intermediate
+                if result.state is DetectionState.ATTACK
+            ]
+            candidate_times.extend(window_end for _ in current_candidates)
+            lower_bound = window_end - ATTACK_COUNT_WINDOW_SECONDS
+            candidate_times = [
+                candidate_time
+                for candidate_time in candidate_times
+                if lower_bound <= candidate_time <= window_end
+            ]
+            confirm_attack = len(candidate_times) >= params.attack_count_threshold
 
-        score = weighted_score / available_weight if available_weight else 0.0
-        state = self._stabilize(window, score, config, states)
-        return DetectionResult(
-            experiment_id=experiment_id,
-            source_id=window.source_id,
-            window_start=window.start,
-            window_end=window.end,
-            group_key=window.group_key,
-            state=state,
-            normalized_score=score,
-            activated_rule_ids=tuple(activated),
-            config_hash=config.config_hash,
-            evidence=evidence,
+            for result in intermediate:
+                final_state = result.state
+                if result.state is DetectionState.ATTACK and not confirm_attack:
+                    final_state = DetectionState.WARNING
+                source_results.append(
+                    DetectionResult(
+                        source_id=result.source_id,
+                        window_start=result.window_start,
+                        window_end=result.window_end,
+                        group_key=result.group_key,
+                        state=final_state,
+                        score=result.score,
+                        evidence=result.evidence,
+                    )
+                )
+        window_start += params.window_stride
+
+    return source_results
+
+
+def _classify_window(
+    source_id: str,
+    window_start: float,
+    window_end: float,
+    events: list[NormalizedEvent],
+    params: DetectorParams,
+) -> list[_IntermediateResult]:
+    events_by_group: dict[str, list[NormalizedEvent]] = defaultdict(list)
+    group_order: list[str] = []
+    for event in events:
+        group_key = event.bssid if event.bssid is not None else MISSING_GROUP_KEY
+        if group_key not in events_by_group:
+            group_order.append(group_key)
+        events_by_group[group_key].append(event)
+
+    return [
+        _classify_group(
+            source_id,
+            window_start,
+            window_end,
+            group_key,
+            events_by_group[group_key],
+            params,
         )
+        for group_key in group_order
+    ]
 
-    @staticmethod
-    def _stabilize(
-        window: Window,
-        score: float,
-        config: DetectionConfig,
-        states: dict[tuple[str, str], _GroupState],
-    ) -> DetectionState:
-        state = states[(window.source_id, window.group_key)]
+
+def _classify_group(
+    source_id: str,
+    window_start: float,
+    window_end: float,
+    group_key: str,
+    events: list[NormalizedEvent],
+    params: DetectorParams,
+) -> _IntermediateResult:
+    deauth_events = sorted(
+        (
+            event
+            for event in events
+            if event.frame_type == 0 and event.frame_subtype == 12
+        ),
+        key=lambda event: (event.event_time, event.source_record_id),
+    )
+    deduplicated = _deduplicate_retries(deauth_events)
+    maximum_burst_count = _maximum_burst_count(
+        deduplicated, params.burst_gap_seconds
+    )
+    raw_count = len(deauth_events)
+    deduplicated_count = len(deduplicated)
+    score = min(maximum_burst_count / params.deauth_count_threshold, 1.0)
+
+    if score < params.warning_threshold:
+        state = DetectionState.NORMAL
+    elif score < params.attack_threshold:
+        state = DetectionState.WARNING
+    else:
+        state = DetectionState.ATTACK
+
+    return _IntermediateResult(
+        source_id=source_id,
+        window_start=window_start,
+        window_end=window_end,
+        group_key=group_key,
+        state=state,
+        score=score,
+        evidence=DetectionEvidence(
+            raw_deauth_count=raw_count,
+            deduplicated_deauth_count=deduplicated_count,
+            duplicate_retry_count=raw_count - deduplicated_count,
+            maximum_burst_count=maximum_burst_count,
+        ),
+    )
+
+
+def _deduplicate_retries(events: list[NormalizedEvent]) -> list[NormalizedEvent]:
+    seen_signatures: set[tuple[str, str, str, int]] = set()
+    deduplicated: list[NormalizedEvent] = []
+
+    for event in events:
+        signature: tuple[str, str, str, int] | None = None
         if (
-            state.last_window_start is not None
-            and window.start - state.last_window_start
-            > config.window_stride + 1e-12
+            event.sa is not None
+            and event.da is not None
+            and event.bssid is not None
+            and event.sequence_number is not None
         ):
-            state.attack_streak = 0
-        state.last_window_start = window.start
-        if score >= config.attack_threshold:
-            state.attack_streak += 1
-            persistent = state.attack_streak >= config.persistence_windows
-            if persistent:
-                return DetectionState.ATTACK
-            return DetectionState.WARNING
+            signature = (event.sa, event.da, event.bssid, event.sequence_number)
+        if event.retry is True and signature is not None and signature in seen_signatures:
+            continue
+        deduplicated.append(event)
+        if signature is not None:
+            seen_signatures.add(signature)
 
-        state.attack_streak = 0
-        if score >= config.warning_threshold:
-            return DetectionState.WARNING
-        return DetectionState.NORMAL
+    return deduplicated
+
+
+def _maximum_burst_count(
+    events: list[NormalizedEvent], burst_gap_seconds: float
+) -> int:
+    if not events:
+        return 0
+
+    maximum = 1
+    current = 1
+    for previous, event in zip(events, events[1:]):
+        if event.event_time - previous.event_time <= burst_gap_seconds:
+            current += 1
+            maximum = max(maximum, current)
+        else:
+            current = 1
+    return maximum

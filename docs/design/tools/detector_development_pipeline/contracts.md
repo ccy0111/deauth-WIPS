@@ -1,18 +1,59 @@
-# 단계 연결 계약
+# 계층 연결 계약
 
-입력 정규화기, Detector Core와 Evaluator는 서로의 내부 구현을 참조하지 않고 버전이 지정된 공개 자료구조와 함수 계약에만 의존한다. 각 모듈은 다른 단계 없이 독립적으로 구현하고 테스트할 수 있어야 한다.
+이 문서는 DDP 계층 사이에 직접 전달되는 공개 데이터만 정의한다. 데이터셋 경로, 파라미터 목록과 실행 기록은 Orchestration Capsule과 각 계층의 내부 정보로 둔다.
 
-Orchestrator는 각 모듈의 공개 인터페이스를 호출하고 단계 사이의 데이터를 전달하는 조립 책임만 가진다. 개별 모듈의 내부 처리 방식이나 비공개 자료구조에 의존하지 않는다.
+## 공개 계약
 
-정확한 필드, 자료형, 필수 여부, null 허용 여부와 값 제약은 [`schemas/`](schemas/)의 JSON Schema를 단일 원본으로 사용한다.
-
-| 계약 | 생산자 | 소비자 | 스키마 |
+| 계약 | 생산자 | 소비자 | 역할 |
 |---|---|---|---|
-| 정규화 이벤트 | Input Adapter | Detector Core | [`normalized-event.schema.json`](schemas/normalized-event.schema.json) |
-| 평가 정답 | Input Adapter | Evaluator | [`ground-truth.schema.json`](schemas/ground-truth.schema.json) |
-| 탐지 설정 | Experiment Controller | Detector Core | [`detection-config.schema.json`](schemas/detection-config.schema.json) |
-| 탐지 결과 | Detector Core | Evaluator | [`detection-result.schema.json`](schemas/detection-result.schema.json) |
-| 평가 정책 | Orchestrator | Evaluator | [`evaluation-policy.schema.json`](schemas/evaluation-policy.schema.json) |
-| 평가 결과 | Evaluator | Experiment Controller | [`evaluation-result.schema.json`](schemas/evaluation-result.schema.json) |
-| 실험 실행 기록 | Orchestrator | Experiment Controller | [`experiment-run.schema.json`](schemas/experiment-run.schema.json) |
-| 데이터 분할 배정 | Dataset Generator | Input Adapter·Orchestrator | [`dataset-assignment.schema.json`](schemas/dataset-assignment.schema.json) |
+| `NormalizedEvent` | Input | Detector Core | 라벨을 제외한 패킷 이벤트를 전달한다. |
+| `GroundTruth` | Input | Evaluator | 각 패킷 이벤트의 그룹과 정답 라벨을 전달한다. |
+| `DetectorParams` | Orchestration Capsule | Detector Core, Evaluator | 탐지 실행과 평가 결과 기록에 사용할 파라미터 조합을 전달한다. |
+| `DetectionResult` | Detector Core | Evaluator | Window별 상태, 점수와 판단 근거를 전달한다. |
+| `EvaluationResult` | Evaluator | Feedback | 사용한 `DetectorParams`와 해당 조합의 평가 지표를 전달한다. |
+| 통과한 `DetectorParams` | Feedback | Orchestration Capsule | 각 Stage의 상위 후보를 다음 Stage로, 최종 후보를 test 실행으로 전달한다. |
+
+## 계약 흐름
+
+```text
+Input
+  ├─ NormalizedEvent ───────────→ Detector Core
+  └─ GroundTruth ───────────────→ Evaluator
+
+Orchestration Capsule
+  └─ DetectorParams ────────────→ Detector Core, Evaluator
+
+Detector Core
+  └─ DetectionResult ───────────→ Evaluator
+
+Evaluator
+  └─ EvaluationResult ──────────→ Feedback
+
+Feedback
+  └─ passed DetectorParams ─────→ Orchestration Capsule
+```
+
+## 스키마
+
+| 계약 | 스키마 |
+|---|---|
+| `NormalizedEvent` | [`normalized-event.schema.json`](schemas/normalized-event.schema.json) |
+| `GroundTruth` | [`ground-truth.schema.json`](schemas/ground-truth.schema.json) |
+| `DetectionResult` | [`detection-result.schema.json`](schemas/detection-result.schema.json) |
+| `EvaluationResult` | [`evaluation-result.schema.json`](schemas/evaluation-result.schema.json) |
+
+`DetectorParams`는 JSON Schema가 아닌 코드 내부의 작은 불변 구조체로 둔다. Orchestration Capsule이 파라미터 목록의 조합을 만들어 Detector Core에 전달한다.
+
+필드는 다음 일곱 개만 사용한다.
+
+| 필드 | 의미 |
+|---|---|
+| `window_size` | 한 Window의 시간 길이 |
+| `window_stride` | 다음 Window가 시작되는 간격 |
+| `deauth_count_threshold` | burst로 인정할 최소 Deauthentication 프레임 수 |
+| `burst_gap_seconds` | 같은 burst로 묶을 프레임 사이의 최대 시간 간격 |
+| `warning_threshold` | `WARNING`으로 판정할 최소 점수 |
+| `attack_threshold` | `ATTACK` 후보로 판정할 최소 점수 |
+| `attack_count_threshold` | 최근 1초 안에 최종 `ATTACK` 판정에 필요한 ATTACK 후보 수 |
+
+`EvaluationResult.detector_params`에는 평가에 사용한 일곱 필드를 그대로 기록한다. 따라서 별도의 후보 ID나 설정 해시가 없어도 결과만 보고 어떤 파라미터 조합의 평가인지 확인할 수 있다.

@@ -1,9 +1,16 @@
 {
-  "title": "DetectionResult",
-  "description": "Detector가 완료된 각 Window마다 생성하고 Event Handler가 소비하는 순수 탐지 판정 결과다.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deauth-wids.local/schemas/runtime-detection-result/1.0",
+  "title": "RuntimeDetectionResult",
+  "description": "Detector가 완료된 각 Window마다 생성하고 Event Handler가 소비하는 런타임 탐지 판정 결과다. 오프라인 실험의 experiment_id는 포함하지 않는다.",
+  "x-related-contracts": {
+    "offline_artifact": "../../tools/detector_development_pipeline/schemas/detection-result.schema.json",
+    "difference": "오프라인 산출물은 experiment_id와 config_hash를 추가해 실험과 튜닝 설정을 추적한다. 런타임 계약은 이 튜닝 메타데이터를 포함하지 않는다."
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "schema_version",
     "source_id",
     "window_start",
     "window_end",
@@ -14,6 +21,10 @@
     "evidence"
   ],
   "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "description": "런타임 DetectionResult 계약 버전이다."
+    },
     "source_id": {
       "type": "string",
       "minLength": 1,
@@ -30,7 +41,7 @@
     "group_key": {
       "type": "string",
       "minLength": 1,
-      "description": "Window 상태와 지속성 판정을 공유하는 탐지 그룹 식별자다."
+      "description": "DetectionConfig.group_fields 순서대로 field=value를 |로 연결한 값이다. null은 <null>로 표현하며 source_id는 이 문자열에 중복 포함하지 않는다."
     },
     "state": {
       "type": "string",
@@ -60,11 +71,30 @@
       "type": "object",
       "description": "rule_id를 키로 사용하는 구조화된 판정 근거다.",
       "additionalProperties": {
-        "type": "object"
+        "$ref": "#/$defs/ruleEvidence"
       }
     }
   },
   "x-cross-field-constraints": [
-    "window_end >= window_start"
-  ]
+    "window_end > window_start",
+    "activated_rule_ids는 evidence에서 activated == true인 rule_id의 중복 없는 목록이다."
+  ],
+  "$defs": {
+    "ruleEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["available", "score", "activated", "values", "reason"],
+      "properties": {
+        "available": {"type": "boolean"},
+        "score": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "activated": {"type": "boolean"},
+        "values": {"type": "object"},
+        "reason": {"type": ["string", "null"]}
+      },
+      "x-cross-field-constraints": [
+        "available == true이면 score는 0.0~1.0 number고 reason은 null이다.",
+        "available == false이면 score는 null이고 activated는 false며 reason은 빈 문자열이 아니다."
+      ]
+    }
+  }
 }

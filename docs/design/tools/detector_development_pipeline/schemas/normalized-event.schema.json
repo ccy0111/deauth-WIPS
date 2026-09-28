@@ -1,14 +1,22 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://deauth-wids.local/schemas/normalized-event/1.0",
   "title": "NormalizedEvent",
-  "description": "Input Adapter가 생성하고 Detector Core가 소비하는 정답 비포함 패킷 이벤트다.",
-  "x-artifact": {"formats": ["parquet"], "compression": "zstd", "sort_order": ["event_time", "source_record_id"]},
+  "description": "Detector가 처리하는 라벨 없는 패킷 이벤트다.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "source_id", "source_record_id", "event_time"],
+  "required": [
+    "source_id",
+    "source_record_id",
+    "event_time",
+    "frame_type",
+    "frame_subtype",
+    "sa",
+    "da",
+    "bssid",
+    "sequence_number",
+    "retry"
+  ],
   "properties": {
-    "schema_version": {"const": "1.0"},
     "source_id": {"type": "string", "minLength": 1},
     "source_record_id": {"type": "string", "minLength": 1},
     "event_time": {"type": "number", "description": "UTC Unix epoch seconds"},
@@ -17,14 +25,7 @@
     "sa": {"type": ["string", "null"]},
     "da": {"type": ["string", "null"]},
     "bssid": {"type": ["string", "null"]},
-    "ta": {"type": ["string", "null"]},
-    "ra": {"type": ["string", "null"]},
     "sequence_number": {"type": ["integer", "null"], "minimum": 0, "maximum": 4095},
-    "retry": {"type": ["boolean", "null"]},
-    "protected": {"type": ["boolean", "null"]},
-    "reason_code": {"type": ["integer", "null"], "minimum": 0},
-    "signal_dbm": {"type": ["number", "null"]},
-    "channel": {"type": ["number", "null"], "exclusiveMinimum": 0},
-    "frequency": {"type": ["number", "null"], "exclusiveMinimum": 0}
+    "retry": {"type": ["boolean", "null"]}
   }
 }
