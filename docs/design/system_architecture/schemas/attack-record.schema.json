@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AttackRecord",
+  "description": "Event Handler가 실제 공격으로 확정한 사건을 기록하고 Desktop App이 통계와 최근 공격 표시에 사용하는 불변 파일 레코드다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "occurred_at",
+    "source_id",
+    "group_key"
+  ],
+  "properties": {
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event Handler가 실제 공격을 확정한 시각이다."
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "공격 후보가 속한 패킷 캡처 세션 식별자다."
+    },
+    "group_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "공격이 탐지된 BSSID 그룹이다. BSSID가 없는 그룹은 <missing>으로 표현한다."
+    }
+  }
+}

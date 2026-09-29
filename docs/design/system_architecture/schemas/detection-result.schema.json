@@ -1,100 +1,45 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://deauth-wids.local/schemas/runtime-detection-result/1.0",
-  "title": "RuntimeDetectionResult",
-  "description": "Detector가 완료된 각 Window마다 생성하고 Event Handler가 소비하는 런타임 탐지 판정 결과다. 오프라인 실험의 experiment_id는 포함하지 않는다.",
-  "x-related-contracts": {
-    "offline_artifact": "../../tools/detector_parameter_tuner/schemas/detection-result.schema.json",
-    "difference": "오프라인 산출물은 experiment_id와 config_hash를 추가해 실험과 튜닝 설정을 추적한다. 런타임 계약은 이 튜닝 메타데이터를 포함하지 않는다."
-  },
+  "title": "DetectionResult",
+  "description": "Detector가 완료된 시간 Window와 탐지 그룹을 판정해 Event Handler에 전달하는 결과다.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema_version",
     "source_id",
     "window_start",
     "window_end",
     "group_key",
     "state",
-    "normalized_score",
-    "activated_rule_ids",
+    "score",
     "evidence"
   ],
   "properties": {
-    "schema_version": {
-      "const": "1.0",
-      "description": "런타임 DetectionResult 계약 버전이다."
-    },
-    "source_id": {
-      "type": "string",
-      "minLength": 1,
-      "description": "판정 대상 이벤트가 속한 Capture Session 식별자다."
-    },
-    "window_start": {
-      "type": "number",
-      "description": "탐지 Window의 시작 시각을 UTC Unix epoch seconds로 표현한다."
-    },
-    "window_end": {
-      "type": "number",
-      "description": "탐지 Window의 종료 시각을 UTC Unix epoch seconds로 표현한다."
-    },
-    "group_key": {
-      "type": "string",
-      "minLength": 1,
-      "description": "DetectionConfig.group_fields 순서대로 field=value를 |로 연결한 값이다. null은 <null>로 표현하며 source_id는 이 문자열에 중복 포함하지 않는다."
-    },
-    "state": {
-      "type": "string",
-      "enum": [
-        "NORMAL",
-        "WARNING",
-        "ATTACK"
-      ],
-      "description": "Detector가 Window에 부여한 탐지 상태다."
-    },
-    "normalized_score": {
-      "type": "number",
-      "minimum": 0,
-      "maximum": 1,
-      "description": "활성 탐지 규칙의 결과를 결합한 0.0 이상 1.0 이하의 정규화 점수다."
-    },
-    "activated_rule_ids": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "minLength": 1
-      },
-      "description": "해당 Window에서 활성 근거를 생성한 탐지 규칙 식별자 목록이다."
-    },
+    "source_id": {"type": "string", "minLength": 1, "description": "판정 대상 이벤트가 속한 패킷 캡처 세션 식별자다."},
+    "window_start": {"type": "number", "description": "탐지 Window의 시작 시각을 NormalizedEvent.event_time과 같은 단조 증가 시계의 초 단위 값으로 표현한다."},
+    "window_end": {"type": "number", "description": "탐지 Window의 종료 시각을 NormalizedEvent.event_time과 같은 단조 증가 시계의 초 단위 값으로 표현한다."},
+    "group_key": {"type": "string", "minLength": 1, "description": "Window 안의 판정 대상을 구분하는 BSSID다. BSSID가 없는 이벤트 그룹은 <missing>으로 표현한다."},
+    "state": {"type": "string", "enum": ["NORMAL", "WARNING", "ATTACK"], "description": "Detector가 Window와 탐지 그룹에 부여한 상태다. ATTACK은 Event Handler가 실제 공격을 확정할 때 집계하는 공격 후보를 나타낸다."},
+    "score": {"type": "number", "minimum": 0, "maximum": 1, "description": "관찰된 Deauthentication burst 크기를 0.0 이상 1.0 이하로 표현한 점수다."},
     "evidence": {
       "type": "object",
-      "description": "rule_id를 키로 사용하는 구조화된 판정 근거다.",
-      "additionalProperties": {
-        "$ref": "#/$defs/ruleEvidence"
+      "additionalProperties": false,
+      "required": [
+        "raw_deauth_count",
+        "deduplicated_deauth_count",
+        "duplicate_retry_count",
+        "maximum_burst_count"
+      ],
+      "properties": {
+        "raw_deauth_count": {"type": "integer", "minimum": 0, "description": "retry 중복 제거 전 Deauthentication 프레임 수다."},
+        "deduplicated_deauth_count": {"type": "integer", "minimum": 0, "description": "retry 중복 제거 후 Deauthentication 프레임 수다."},
+        "duplicate_retry_count": {"type": "integer", "minimum": 0, "description": "retry 중복으로 제외한 Deauthentication 프레임 수다."},
+        "maximum_burst_count": {"type": "integer", "minimum": 0, "description": "Window 안에서 관찰된 가장 큰 Deauthentication burst의 프레임 수다."}
       }
     }
   },
   "x-cross-field-constraints": [
     "window_end > window_start",
-    "activated_rule_ids는 evidence에서 activated == true인 rule_id의 중복 없는 목록이다."
-  ],
-  "$defs": {
-    "ruleEvidence": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["available", "score", "activated", "values", "reason"],
-      "properties": {
-        "available": {"type": "boolean"},
-        "score": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
-        "activated": {"type": "boolean"},
-        "values": {"type": "object"},
-        "reason": {"type": ["string", "null"]}
-      },
-      "x-cross-field-constraints": [
-        "available == true이면 score는 0.0~1.0 number고 reason은 null이다.",
-        "available == false이면 score는 null이고 activated는 false며 reason은 빈 문자열이 아니다."
-      ]
-    }
-  }
+    "duplicate_retry_count == raw_deauth_count - deduplicated_deauth_count",
+    "maximum_burst_count <= deduplicated_deauth_count"
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "title": "ComponentFailure",
-  "description": "Packet Capture 또는 Detector가 감시 기능을 더 이상 지속할 수 없음을 Event Handler에 전달하는 in-process event queue 메시지다.",
+  "description": "Packet Capture 또는 Detector가 감시 기능을 더 이상 지속할 수 없음을 Event Handler에 전달하며, Event Handler가 개발자용 실패 기록으로 보존하는 값이다.",
   "type": "object",
   "additionalProperties": false,
   "required": [

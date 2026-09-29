@@ -1,4 +1,13 @@
-시스템 아키텍쳐에 대해 정리한 문서를 저장한다.
-시스템 아키텍쳐는 크게 4개로 구성되며, 각각의 이름으로 하위 디렉토리가 존재한다.
+# 시스템 아키텍처
 
-상호작용 (계약) 스키마
+해당 디렉토리는 Linux 환경에서 동작하는 WIPS의 구성과 계층 간 상호작용을 기록한다.
+
+- [`summary.md`](summary.md): 전체 구조, 용어, 계층별 역할과 상호작용
+- [`packet_capture/packet_capture.md`](packet_capture/packet_capture.md): 패킷 수집 계층의 기능과 입·출력
+- [`detector/detector.md`](detector/detector.md): 탐지 계층의 기능, 입·출력과 Window 시간 진행
+- [`event_handler/event_handler.md`](event_handler/event_handler.md): 기록, 알림과 종료를 처리하는 계층의 기능과 입·출력
+- [`desktop_app/desktop_app.md`](desktop_app/desktop_app.md): 사용자 프로그램 계층의 기능과 입·출력
+- `schemas/`: 데몬 내부, 사용자 세션 및 파일 저장 경계에서 공유되는 데이터 구조
+
+`schemas/normalized-event.schema.json`과 `schemas/detection-result.schema.json`은 실시간 WIPS의 Packet Capture, Detector와 Event Handler가 공유하는 자료구조를 정의한다.
+`schemas/attack-record.schema.json`은 Event Handler가 파일로 기록하고 Desktop App이 읽는 확정 공격 자료구조를 정의한다.
