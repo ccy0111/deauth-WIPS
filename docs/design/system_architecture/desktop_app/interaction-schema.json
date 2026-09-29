@@ -1,4 +1,10 @@
 {
   "produces": [],
-  "consumes": []
+  "consumes": [
+    {
+      "name": "AttackRecord",
+      "producer": "Event Handler",
+      "interaction_ref": "../event_handler/interaction-schema.json"
+    }
+  ]
 }

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NormalizedEvent",
+  "description": "Packet Capture가 패킷에서 탐지에 필요한 정보를 추출해 Detector에 전달하는 이벤트 한 건이다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_id",
+    "source_record_id",
+    "event_time",
+    "frame_type",
+    "frame_subtype",
+    "sa",
+    "da",
+    "bssid",
+    "sequence_number",
+    "retry"
+  ],
+  "properties": {
+    "source_id": {"type": "string", "minLength": 1, "description": "NormalizedEvent가 속한 패킷 캡처 세션 식별자다."},
+    "source_record_id": {"type": "string", "minLength": 1, "description": "캡처 세션 안에서 패킷 이벤트를 식별하고 동일 시각의 이벤트 순서를 구분하는 값이다."},
+    "event_time": {"type": "number", "description": "패킷을 관찰한 시각을 시스템의 실제 날짜·시각과 분리된 단조 증가 시계의 초 단위 값으로 표현한다."},
+    "frame_type": {"type": ["integer", "null"], "minimum": 0, "description": "IEEE 802.11 프레임 유형이다."},
+    "frame_subtype": {"type": ["integer", "null"], "minimum": 0, "description": "IEEE 802.11 프레임 하위 유형이다."},
+    "sa": {"type": ["string", "null"], "description": "프레임의 Source Address다."},
+    "da": {"type": ["string", "null"], "description": "프레임의 Destination Address다."},
+    "bssid": {"type": ["string", "null"], "description": "프레임이 속한 무선 네트워크의 BSSID다."},
+    "sequence_number": {"type": ["integer", "null"], "minimum": 0, "maximum": 4095, "description": "IEEE 802.11 sequence number다."},
+    "retry": {"type": ["boolean", "null"], "description": "IEEE 802.11 retry 플래그다."}
+  }
+}
