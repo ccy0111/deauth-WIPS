@@ -4,6 +4,7 @@
 
 - [`summary.md`](summary.md): 전체 구조, 용어, 계층별 역할과 상호작용
 - [`packet_capture/packet_capture.md`](packet_capture/packet_capture.md): 패킷 수집 계층의 기능과 입·출력
+- [`packet_capture/kali-vmware-runtime.md`](packet_capture/kali-vmware-runtime.md): macOS 개발, VMware 공유 폴더를 통한 Kali 배치와 백그라운드 수집 설계안
 - [`detector/detector.md`](detector/detector.md): 탐지 계층의 기능, 입·출력과 Window 시간 진행
 - [`event_handler/event_handler.md`](event_handler/event_handler.md): 기록, 알림과 종료를 처리하는 계층의 기능과 입·출력
 - [`desktop_app/desktop_app.md`](desktop_app/desktop_app.md): 사용자 프로그램 계층의 기능과 입·출력

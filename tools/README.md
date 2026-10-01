@@ -17,3 +17,4 @@
 | `data_generator/` | 원본 메타데이터에서 재현 가능한 데이터 분할 명세 생성 | 학습·검증 데이터 준비 도구 |
 | `detector_parameter_tuner/` | 탐지 입력, 규칙 실행, 평가, 피드백과 전체 튜닝 실행 연결 | WIDS 탐지 코어 및 오프라인 파라미터 튜너 |
 | `wifi_monitor_validator/` | 합성 패킷과 임시 PCAP으로 Wi-Fi 패킷 모니터 동작 검증 | 패킷 수집·파싱 경로 검증 도구 |
+| `packet_capture_validator/` | 공용 이벤트 정규화, 큐·실패·종료와 PCAP 입출력 검증 | 서비스용 Packet Capture 검증 도구 |
