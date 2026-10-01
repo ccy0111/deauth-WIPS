@@ -160,6 +160,17 @@ Event Handler는 백그라운드 감시 과정에서 발생한 정보를 로그�
 
 공격 기록은 생성 후 다시 쓰지 않으며 Desktop App이 읽을 수 있는 영역이다. 감시 실패 기록도 생성 후 다시 쓰지 않는 개발자 진단 영역이며 Desktop App의 읽기 범위에는 포함되지 않는다.
 
+##### 시스템 상태 정의
+
+Event Handler는 각 `source_id`에 대해 `NORMAL`과 `ATTACK` 두 상태를 관리한다. BSSID 유무나 개별 BSSID 그룹의 상태는 시스템 상태를 분리하는 기준이 아니다.
+
+- 초기 상태는 `NORMAL`이다.
+- 같은 `source_id`의 최근 `1.0`초 `ATTACK` 후보 수가 `attack_count_threshold` 이상이면 `NORMAL`에서 `ATTACK`으로 전이한다.
+- 공격 확정 조건이 마지막으로 성립한 뒤 `5.0`초 동안 다시 성립하지 않으면 `ATTACK`에서 `NORMAL`로 전이한다.
+- 개별 BSSID 그룹의 `NORMAL` 또는 `WARNING` 결과만으로 전체 공격 상태를 즉시 해제하지 않는다.
+- 입력이 없던 시간의 전이는 다음 `DetectionResult`를 수신할 때 경과 시간을 기준으로 적용한다.
+- 공격 기록과 최초 알림은 `NORMAL`에서 `ATTACK`으로 전이할 때 생성한다. 공격 중 반복 알림은 마지막 알림 이후 `5.0`초가 지난 `ATTACK` 후보에서 생성한다.
+
 #### 2.1.4 Desktop App
 
 Desktop App은 사용자가 직접 실행하고 조작하는 제품의 그래픽 인터페이스.

@@ -10,6 +10,14 @@ Deauth WIDS는 Wi-Fi 연결을 강제로 끊는 **Deauthentication 공격**을 �
 
 ## 🛠️ 기술 스택
 
+#### ✔️ Core & Back-End
+
+<img src="https://img.shields.io/badge/python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+
+
+#### ✔️ Front-End
+
+사용자용 Desktop App은 현재 설계 단계이며, 프론트엔드 기술 스택은 아직 확정되지 않았습니다.
 
 ---
 
