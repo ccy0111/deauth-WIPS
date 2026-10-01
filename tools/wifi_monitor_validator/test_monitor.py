@@ -7,9 +7,9 @@ from pathlib import Path
 from scapy.all import Dot11, Dot11Beacon, Dot11Deauth, Dot11Disas, Ether, IP, RadioTap, Raw, rdpcap, wrpcap
 
 ROOT = Path(__file__).resolve().parents[2] # wifi_monitor.py를 포함하는 프로젝트 루트 디렉토리
-CMD_DIR = ROOT / "cmd"
+MONITOR_DIR = ROOT / "libs"
 
-sys.path.insert(0, str(CMD_DIR))
+sys.path.insert(0, str(MONITOR_DIR))
 
 from wifi_monitor import Monitor, parse_frame
 
@@ -62,7 +62,7 @@ class ParsingTests(unittest.TestCase):
 class CliTests(unittest.TestCase):
     def cli(self, *args):
         return subprocess.run(
-            [sys.executable, str(CMD_DIR / "wifi_monitor.py"), *map(str, args)],
+            [sys.executable, str(MONITOR_DIR / "wifi_monitor.py"), *map(str, args)],
             capture_output=True,
             text=True,
             timeout=15,

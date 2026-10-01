@@ -4,6 +4,8 @@
 
 Packet Capture는 Linux 무선 인터페이스의 패킷을 읽고 Deauthentication 탐지에 필요한 정보를 `NormalizedEvent`로 변환하는 입력 계층이다. 캡처 세션과 이벤트 순서를 관리하며 패킷 수집 또는 정규화를 지속할 수 없는 상황을 `ComponentFailure`로 전달한다.
 
+macOS에서 개발한 코드를 VMware 공유 폴더로 Kali Linux에 전달하고 지속 실행하는 방안은 [개발 환경과 백그라운드 실행 설계안](kali-vmware-runtime.md)에 정리한다.
+
 ## 입력
 
 - Linux 무선 인터페이스가 제공하는 원시 패킷 스트림
@@ -20,3 +22,11 @@ Packet Capture는 Linux 무선 인터페이스의 패킷을 읽고 Deauthenticat
 - 같은 `event_time`을 가진 이벤트의 순서는 큐의 FIFO 순서와 `source_record_id`로 표현된다.
 - 패킷이 관찰되지 않는 시간은 정상적인 입력 대기 상태로 표현된다.
 - 무선 인터페이스가 사라지거나 캡처 기능이 오류로 중단되어 이후 패킷을 읽을 수 없는 상태는 `ComponentFailure`가 발생하는 상황으로 표현된다.
+
+## 현재 구현과 검증
+
+- 구현: [`src/packet_capture/`](../../../../src/packet_capture/README.md). `PacketCapture` 스레드는 외부에서 주입한 공용 시계와 크기가 제한된 이벤트 큐를 사용한다. 오류는 별도 실패 큐로 전달한다.
+- 단독 실행: [`cmd/packet_capture.py`](../../../../cmd/packet_capture.py). Detector 대신 테스트 소비자를 연결해 건수만 출력한다. 실제 공격 판정과 알림은 아직 연결하지 않았다.
+- 필터: 기본값 `management`는 모든 관리 프레임, `disconnect`는 Deauth·Disassoc, `deauth`는 Deauth(type=0, subtype=12)만 전달한다. 프로젝트에서 정의한 옵션이며 재전송은 제거하지 않는다. 최종 Detector 연결 시 담당자와 전달 범위를 확정한다.
+- 자원 관리: 캡처 소켓을 유지하며 한 건씩 처리한다. 큐 용량과 넣기 대기 시간, 선택적 PCAP 저장량에 상한을 두고 SIGINT·SIGTERM으로 정지할 수 있다.
+- 재현: [합성·Kali·airodump-ng·백그라운드 테스트 안내](../../../../tools/packet_capture_validator/README.md).
