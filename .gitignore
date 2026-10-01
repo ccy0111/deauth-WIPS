@@ -16,3 +16,6 @@ __pycache__/
 # macOS (맥os에서 자동으로 생성되는 파일입니다. 삭제해도 되는 파일이기에 .gitignore에 추가했습니다.)
 .DS_Store
 data/processed
+
+# 로컬에서만 관리하는 테스트
+/tests/
