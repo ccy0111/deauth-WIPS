@@ -1,10 +1,19 @@
 .env
 AGENTS.md
-/tests
+# Local test workspaces (shared validation tools remain under tools/)
+/test/
+/tests/
+
+# Per-developer dependency specifications
+requirements*.txt
+requirements*.in
+requirements/
 
 # Python environments and caches
 .venv/
 venv/
+/env/
+/ENV/
 __pycache__/
 *.py[cod]
 
