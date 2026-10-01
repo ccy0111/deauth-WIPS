@@ -6,10 +6,16 @@ from .notification import (
     attack_notification,
     failure_notification,
 )
+from .state import (
+    AttackDecision,
+    AttackStateTracker,
+)
 
 __all__ = [
     "EventHandler",
     "LogWriter",
     "attack_notification",
     "failure_notification",
+    "AttackDecision",
+    "AttackStateTracker",
 ]
