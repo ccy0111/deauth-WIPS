@@ -1,4 +1,5 @@
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 from contracts import ComponentFailure, DetectionResult
@@ -25,9 +26,8 @@ class LogWriter:
                 "window_end": result.window_end,
                 "group_key": result.group_key,
                 "state": result.state,
-                "normalized_score": result.normalized_score,
-                "activated_rule_ids": list(result.activated_rule_ids),
-                "evidence": result.evidence,
+                "score": result.score,
+                "evidence": asdict(result.evidence),
             },
         )
 

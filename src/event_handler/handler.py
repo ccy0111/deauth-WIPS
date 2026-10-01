@@ -15,6 +15,7 @@ from .notification import (
     attack_notification,
     failure_notification,
 )
+from .state import AttackStateTracker
 
 
 logger = logging.getLogger(__name__)
@@ -29,36 +30,36 @@ class EventHandler:
             None,
         ],
         stop_monitoring: Callable[[], None],
+        state_tracker: AttackStateTracker,
     ) -> None:
         self.log_writer = log_writer
         self.send_notification = send_notification
         self.stop_monitoring = stop_monitoring
-
-        self._attacking_groups: set[
-            tuple[str, str]
-        ] = set()
+        self.state_tracker = state_tracker
 
     def handle_detection_result(
         self,
         result: DetectionResult,
     ) -> None:
-        group = (
-            result.source_id,
-            result.group_key,
-        )
-
         if result.state is DetectionState.ATTACK:
-            if group not in self._attacking_groups:
+            decision = (
+                self.state_tracker
+                .register_attack_candidate(result)
+            )
+
+            if decision.first_confirmation:
                 self.log_writer.write_attack(result)
-                self._attacking_groups.add(group)
+
+            if decision.notification_due:
                 self._notify(attack_notification())
+
             return
 
-        if result.state in {
-            DetectionState.NORMAL,
-            DetectionState.WARNING,
-        }:
-            self._attacking_groups.discard(group)
+        if result.state is DetectionState.NORMAL:
+            self.state_tracker.clear(result.source_id)
+            return
+
+        if result.state is DetectionState.WARNING:
             return
 
         raise ValueError(
