@@ -1,9 +1,11 @@
 """Basic Event Handler using shared contract models."""
 
+from datetime import datetime, timezone
 import logging
 from typing import Callable
 
 from contracts import (
+    AttackRecord,
     ComponentFailure,
     DetectionResult,
     DetectionState,
@@ -21,6 +23,14 @@ from .state import AttackStateTracker
 logger = logging.getLogger(__name__)
 
 
+def utc_now() -> str:
+    return (
+        datetime.now(timezone.utc)
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
+
+
 class EventHandler:
     def __init__(
         self,
@@ -31,11 +41,13 @@ class EventHandler:
         ],
         stop_monitoring: Callable[[], None],
         state_tracker: AttackStateTracker,
+        utc_now_provider: Callable[[], str] = utc_now,
     ) -> None:
         self.log_writer = log_writer
         self.send_notification = send_notification
         self.stop_monitoring = stop_monitoring
         self.state_tracker = state_tracker
+        self.utc_now = utc_now_provider
 
     def handle_detection_result(
         self,
@@ -48,7 +60,18 @@ class EventHandler:
             )
 
             if decision.first_confirmation:
-                self.log_writer.write_attack(result)
+                record = AttackRecord(
+                    occurred_at=self.utc_now(),
+                    source_id=result.source_id,
+                    group_key=result.group_key,
+                )
+
+                try:
+                    self.log_writer.write_attack(record)
+                except Exception:
+                    logger.exception(
+                        "공격 기록 저장에 실패했습니다."
+                    )
 
             if decision.notification_due:
                 self._notify(attack_notification())
