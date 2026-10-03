@@ -12,6 +12,8 @@
 
 ## 현재 개발 모듈
 
+공용 Python 의존성은 루트 `requirements.txt`로 관리한다. 저장소 루트에서 `.venv/bin/python -m pip install -r requirements.txt`로 설치한다. 가상환경과 개인 추가 의존성 파일은 로컬에서 관리한다.
+
 | 디렉터리 | 책임 | 서비스 편입 후보 |
 |---|---|---|
 | `data_generator/` | 원본 메타데이터에서 재현 가능한 데이터 분할 명세 생성 | 학습·검증 데이터 준비 도구 |

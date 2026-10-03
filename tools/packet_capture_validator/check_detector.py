@@ -8,10 +8,10 @@ from pathlib import Path
 from queue import Empty, Queue, SimpleQueue
 import tempfile
 
-from src.contracts import NormalizedEvent
-from src.packet_capture import PacketCapture, PcapSource
-from src.packet_capture.capture import MAC_PATTERN
-from src.packet_capture.sources import PcapSink
+from contracts import NormalizedEvent
+from packet_capture import PacketCapture, PcapSource
+from packet_capture.capture import MAC_PATTERN
+from packet_capture.sources import PcapSink
 from tools.detector_parameter_tuner.detector import detect
 from tools.detector_parameter_tuner.models import DetectorParams
 from .make_fixture import fixture_packets

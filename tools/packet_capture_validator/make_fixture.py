@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scapy.layers.dot11 import Dot11, Dot11Beacon, Dot11Deauth, Dot11Disas, RadioTap
 
-from src.packet_capture.sources import PcapSink
+from packet_capture.sources import PcapSink
 
 
 AP = "02:00:00:00:00:01"

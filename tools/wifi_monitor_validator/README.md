@@ -14,8 +14,12 @@
 
 실행:
 
-Scapy가 설치된 Python 환경에서 실행한다.
+저장소를 클론한 폴더의 루트에서 실행한다. Python 3.10 이상과 Scapy·Rich가 필요하다. `wifi_monitor`는 pip 패키지가 아니라 저장소의 `libs/wifi_monitor.py`다.
 
 ```bash
-python3 -m unittest tools.wifi_monitor_validator.test_monitor -v
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m unittest tools.wifi_monitor_validator.test_monitor -v
 ```
+
+정상 결과는 `Ran 8 tests`, `OK`다. 제품 서비스에는 포함하지 않는 개발용 도구이며, 역할·입출력·경로 문제 확인은 [설계 명세](../../docs/design/tools/wifi_monitor_validator/README.md)를 따른다.

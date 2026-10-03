@@ -4,7 +4,7 @@
 
 macOS에서 코드를 작성하고 VMware 공유 폴더로 Kali Linux에 전달한다. Kali에서는 터미널을 닫아도 패킷 수집이 계속되도록 systemd가 `wipsd.service`를 관리한다.
 
-현재 [공용 데이터 모델](../../../../src/contracts/README.md), [기존 패킷 모니터](../../../../libs/wifi_monitor.py), [서비스용 Packet Capture](../../../../src/packet_capture/README.md)와 테스트 소비자가 있는 실행 진입점 `cmd/packet_capture.py`를 구현했다. [테스트 안내](../../../../tools/packet_capture_validator/README.md)를 따라 합성 PCAP부터 Kali 수신·백그라운드 실행까지 확인할 수 있다.
+현재 [공용 데이터 모델](../../../../src/contracts/README.md), [기존 패킷 모니터](../../../../libs/wifi_monitor.py), [서비스용 Packet Capture](../../../../src/packet_capture/README.md)와 테스트 소비자가 있는 실행 진입점 `tools/packet_capture_validator/validate.py`를 구현했다. [테스트 안내](../../../../tools/packet_capture_validator/README.md)를 따라 합성 PCAP부터 Kali 수신·백그라운드 실행까지 확인할 수 있다.
 
 전체 계층을 연결하는 Bootstrap과 제품용 `wipsd.service`는 아직 미구현이다. 아래 제품 서비스 정책은 설계안이며, 실제 Kali 장비 검증 결과는 별도로 확인해야 한다.
 
@@ -38,7 +38,7 @@ systemd → wipsd.service → wipsd 프로세스
 
 ### 확인된 개발 환경
 
-사용자가 제공한 장비 정보와 Kali 명령 출력 기준이다. 드라이버 연결과 monitor mode 설정을 확인했으며 실제 패킷 수신은 아직 검증하지 않았다.
+사용자가 제공한 장비 정보와 Kali 명령 출력 기준이다. 초기 장비 조회 결과를 아래에 남긴다. 이후 실제 Deauth 5,120건의 수집·재분석과 터미널 종료 후 백그라운드 실행 유지를 사용자가 확인했다.
 
 | 항목 | 확인된 값 |
 |---|---|
@@ -63,7 +63,7 @@ systemd → wipsd.service → wipsd 프로세스
 |---|---|
 | 공유 폴더 | 저장소를 공유하고 Kali에서 해당 경로가 보이는지 확인 |
 | Python | 공용 모델의 `slots=True` 등을 지원하는 Python 3.10 이상. 설치 버전 확인 필요 |
-| 무선 장치 | 드라이버 연결과 monitor mode 설정 확인 완료. 대상 채널 일치와 실제 수신 검증 필요 |
+| 무선 장치 | 실제 수신 확인 완료. 재실행 시 대상 채널·모드·장치 상태 재확인 |
 | 지속 실행 | Mac과 Kali VM이 실행 중이며 절전·일시정지되지 않은 상태 |
 
 M3에서 사용하는 Arm 게스트 구성은 `uname -m`의 `aarch64` 출력으로 확인했다. 공유 폴더는 아래 절차로 현재 Fusion·Kali 조합에서 실제 마운트되는지 확인한다. 플랫폼 관련 참고 자료는 [Arm 호환성](https://knowledge.broadcom.com/external/article/315602/compatibility-considerations-for-arm-gue.html)과 [Fusion 기능표](https://knowledge.broadcom.com/external/article/315609)다.
@@ -125,12 +125,13 @@ rsync -rt \
   --exclude='.git/' --exclude='.venv/' --exclude='venv/' \
   --exclude='__pycache__/' --exclude='*.pyc' --exclude='.DS_Store' \
   --exclude='.env' --exclude='data/raw/' --exclude='data/processed/' \
+  --exclude='docs/local-file-inventory.md' \
   --exclude='*.pcap' --exclude='*.pcapng' --exclude='*.cap' \
   /mnt/hgfs/deauth-WIPS/ "$run_dir/"
 cd "$run_dir"
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -c 'from src.contracts import NormalizedEvent; print("contracts import OK")'
+PYTHONPATH=src .venv/bin/python -c 'from contracts import NormalizedEvent; print("contracts import OK")'
 ```
 
 macOS 가상환경과 바이너리를 복사해 재사용하지 않고 Kali에서 의존성을 설치한다. 위 복사에서는 데이터셋과 PCAP을 제외하며, 오프라인 검증용 합성 PCAP은 별도로 준비한다.
@@ -153,7 +154,7 @@ macOS 가상환경과 바이너리를 복사해 재사용하지 않고 Kali에�
 | `sequence_number` | Sequence Control에서 0~4095의 시퀀스 번호 추출 |
 | `retry` | Retry 플래그. 알 수 없으면 `None` |
 
-`src.contracts.NormalizedEvent` 객체를 생성해 크기가 제한된 큐에 넣는다. 이 구간은 직렬화 없이 파이썬 객체를 전달한다. 기존 모니터의 `Frame.timestamp`는 패킷 시각이므로 그대로 `event_time`에 사용하지 않고 공용 단조 시계로 대체한다.
+`contracts.NormalizedEvent` 객체를 생성해 크기가 제한된 큐에 넣는다. 이 구간은 직렬화 없이 파이썬 객체를 전달한다. 기존 모니터의 `Frame.timestamp`는 패킷 시각이므로 그대로 `event_time`에 사용하지 않고 공용 단조 시계로 대체한다.
 
 ### 캡처 설정
 
@@ -210,7 +211,7 @@ Notification Bridge는 Linux 사용자 세션에서 실행된다. 로그인 전�
 
 ## 7. 구현 후 검증 기준
 
-자동 검증 코드는 `tools/packet_capture_validator/test_capture.py`에 있다. 아래 Kali 실제 장비·전체 연결 검증은 아직 미실시 상태다.
+자동 검증 코드는 `tools/packet_capture_validator/test_capture.py`에 있다. 실수신·재분석·백그라운드 유지는 사용자 확인을 마쳤으며, Wireshark 대조·USB 분리·장시간 수집·전체 통합은 후속 검증 대상이다.
 
 2026-09-30 macOS의 Python 3.12.14·Scapy 2.7.0 환경에서 Deauth 전용 필터와 PCAP 시각 역전 처리를 포함한 새 수집기 22개와 기존 모니터 8개, 총 30개 자동 테스트가 통과했다. 실행 명령과 범위는 [테스트 안내](../../../../tools/packet_capture_validator/README.md)에 기록한다.
 
@@ -233,7 +234,7 @@ Notification Bridge는 Linux 사용자 세션에서 실행된다. 로그인 전�
 ## 8. 추가로 확인하거나 확정할 항목
 
 - Kali의 Python 버전
-- `rtl8xxxu`와 `mon0`를 사용한 실제 패킷 수신, 재부팅·재연결 후 모드·채널 준비 동작
+- 재부팅·재연결 후 `rtl8xxxu`와 `mon0`의 모드·채널 준비 동작
 - 공유 폴더의 실제 경로와 대상 AP의 채널
 - 대상 프레임 범위, 큐 상한과 대기 시간
 - Bootstrap 실행 명령, 서비스 배치 경로·권한, 알림 대상 세션

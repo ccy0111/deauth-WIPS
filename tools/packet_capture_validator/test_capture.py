@@ -7,18 +7,18 @@ import sys
 import tempfile
 from threading import Event
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from scapy.layers.dot11 import Dot11, RadioTap
 from scapy.utils import PcapReader, wrpcap
 
-from src.contracts import ComponentFailure, NormalizedEvent
-from src.packet_capture import LinuxMonitorSource, PacketCapture, PcapSource, normalize_packet
+from contracts import ComponentFailure, FailureSource, NormalizedEvent, NotificationEvent
+from packet_capture import LinuxMonitorSource, PacketCapture, PcapSource, normalize_packet
 from .make_fixture import AP, STA, fixture_packets, frame
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CLI = ROOT / "cmd" / "packet_capture.py"
+CLI_MODULE = "tools.packet_capture_validator.validate"
 
 
 class FakeSource:
@@ -113,6 +113,8 @@ class WorkerTests(unittest.TestCase):
         worker, events, failures = self.worker(source, bssid=AP)
         self.finish(worker)
         results = [events.get_nowait() for _ in range(events.qsize())]
+        self.assertTrue(all(type(event) is NormalizedEvent for event in results))
+        self.assertTrue(all(event.source_id == worker.source_id for event in results))
         self.assertEqual([x.source_record_id for x in results], ["1", "2", "3", "4"])
         self.assertEqual([x.event_time for x in results], [0.0] * 4)
         self.assertEqual(worker.snapshot().deauth, 2)
@@ -128,7 +130,8 @@ class WorkerTests(unittest.TestCase):
         self.finish(worker)
         self.assertEqual(events.qsize(), 1)
         failure = failures.get_nowait()
-        self.assertIsInstance(failure, ComponentFailure)
+        self.assertIs(type(failure), ComponentFailure)
+        self.assertIs(failure.source, FailureSource.PACKET_CAPTURE)
         self.assertIn("queue is full", failure.diagnostic_message)
         self.assertTrue(failures.empty())
         self.assertTrue(source.closed)
@@ -151,6 +154,22 @@ class WorkerTests(unittest.TestCase):
         diagnostic = failures.get_nowait().diagnostic_message
         self.assertIn("USB disconnected", diagnostic)
         self.assertNotIn(AP, diagnostic)
+
+    def test_public_failure_is_accepted_by_existing_event_handler(self):
+        # Keep the real consumer and replace only external writes/notifications.
+        from event_handler import EventHandler
+
+        worker, _, failures = self.worker(FakeSource(error=OSError("capture unavailable")))
+        self.finish(worker)
+        failure = failures.get_nowait()
+        writer, notifier, stop = Mock(), Mock(), Mock()
+        handler = EventHandler(writer, notifier, stop)
+        handler.handle_component_failure(failure)
+        writer.write_failure.assert_called_once_with(failure)
+        self.assertIs(writer.write_failure.call_args.args[0], failure)
+        self.assertIs(type(notifier.send.call_args.args[0]), NotificationEvent)
+        notifier.send.assert_called_once()
+        stop.assert_called_once_with()
 
     def test_startup_permission_failure(self):
         source = FakeSource()
@@ -177,7 +196,7 @@ class WorkerTests(unittest.TestCase):
 class LiveConfigurationTests(unittest.TestCase):
     def test_monitor_mode_and_channel_check(self):
         source = LinuxMonitorSource("mon0", 1)
-        with patch("src.packet_capture.sources.subprocess.run") as run:
+        with patch("packet_capture.sources.subprocess.run") as run:
             run.return_value = subprocess.CompletedProcess([], 0, "Interface mon0\n\ttype monitor\n\tchannel 1 (2412 MHz)\n")
             source._check_interface()
             run.return_value.stdout = "\ttype managed\n\tchannel 1 (2412 MHz)\n"
@@ -200,8 +219,14 @@ class PcapAndCliTests(unittest.TestCase):
         wrpcap(str(self.pcap), fixture_packets())
 
     def cli(self, *args):
-        return subprocess.run([sys.executable, str(CLI), *map(str, args)], cwd=ROOT,
+        return subprocess.run([sys.executable, "-m", CLI_MODULE, *map(str, args)], cwd=ROOT,
                               capture_output=True, text=True, timeout=10)
+
+    def test_validator_module_help(self):
+        result = self.cli("--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--frames {management,disconnect,deauth}", result.stdout)
+        self.assertIn("--pcap-time-policy {strict,clamp}", result.stdout)
 
     def test_offline_cli_roundtrip_and_no_identifiers_in_summary(self):
         output = self.folder / "selected.pcap"
@@ -357,10 +382,11 @@ class PcapAndCliTests(unittest.TestCase):
         for signum in (signal.SIGINT, signal.SIGTERM):
             output = self.folder / f"signal-{signum}.pcap"
             program = (
-                "import runpy, src.packet_capture; "
+                "import runpy; "
                 "from tools.packet_capture_validator.test_capture import FakeSource; "
-                "src.packet_capture.LinuxMonitorSource = lambda *args: FakeSource(idle=True); "
-                f"runpy.run_path({str(CLI)!r}, run_name='__main__')"
+                "import packet_capture; "
+                "packet_capture.LinuxMonitorSource = lambda *args: FakeSource(idle=True); "
+                f"runpy.run_module({CLI_MODULE!r}, run_name='__main__')"
             )
             child = subprocess.Popen(
                 [sys.executable, "-c", program, "--iface", "mon0", "--channel", "1",

@@ -15,7 +15,7 @@ from uuid import uuid4
 
 from scapy.layers.dot11 import Dot11
 
-from src.contracts import ComponentFailure, FailureSource, NormalizedEvent
+from contracts import ComponentFailure, FailureSource, NormalizedEvent
 from .sources import PacketSource, PcapSink
 
 

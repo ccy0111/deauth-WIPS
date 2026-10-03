@@ -27,7 +27,7 @@ class DetectorBridgeTests(unittest.TestCase):
         self.assertEqual(summary["status"], "completed")
         self.assertEqual(summary["observed"], 7)
         self.assertEqual(summary["detector_input_events"], 2)
-        self.assertEqual(summary["event_class"], "src.contracts.normalized_event.NormalizedEvent")
+        self.assertEqual(summary["event_class"], "contracts.normalized_event.NormalizedEvent")
         self.assertEqual(summary["states"], {"NORMAL": 0, "WARNING": 1, "ATTACK": 0})
         self.assertEqual(summary["first_result"]["evidence"], {
             "raw_deauth_count": 2, "deduplicated_deauth_count": 1,

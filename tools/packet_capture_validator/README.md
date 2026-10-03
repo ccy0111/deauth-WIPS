@@ -2,50 +2,126 @@
 
 서비스용 수집기의 정규화·큐 전달·실패·종료와 PCAP 왕복 처리를 검증한다. 자동 테스트는 합성 패킷과 가짜 입력을 사용하며 무선 패킷을 송신하지 않는다.
 
-처음 사용하는 팀원은 [인수인계 PDF](../../docs/packet-capture-handoff.pdf)와 [명령 복사용 원문](../../docs/packet-capture-handoff.md)을 먼저 따른다. 이 README는 상세 검증과 개발 이력을 위한 문서다.
+처음 사용하는 팀원은 [인수인계 PDF](../../docs/packet-capture-handoff.pdf)와 [명령 복사용 원문](../../docs/packet-capture-handoff.md)을 먼저 따른다. 인수인계 문서는 기능·공개 인터페이스·검증 결과만 요약하며, 이 README는 상세 실행 절차와 개발 이력을 다룬다.
 
-## 1. 환경 준비
+독립 실행기는 `cmd/`에서 이 디렉터리의 `validate.py`로 이동했다. 저장소 루트에서 `python -m tools.packet_capture_validator.validate`로 실행한다.
 
-macOS 또는 Kali의 저장소 루트에서 Python 3.10 이상으로 실행한다. Kali에서는 공유 폴더의 코드를 로컬 디스크에 복사한 뒤 가상환경을 새로 만든다. [VMware 전달 절차](../../docs/design/system_architecture/packet_capture/kali-vmware-runtime.md)
+`__init__.py`가 저장소의 `src/`를 import 경로에 추가한다. 따라서 Capture와 기존 Event Handler가 같은 `contracts` 클래스를 사용하며, 검증 명령에는 별도 PYTHONPATH 설정이 필요하지 않다.
+
+## 1. 처음부터 준비하기
+
+**대상 브랜치의 저장소를 Kali VM에 클론한 상태**에서 시작한다. 이미 전체 소스를 옮겨둔 경우도 같다. 폴더 이름과 위치는 자유이며, 아래 명령은 리포 루트에서 실행한다. 공유 폴더 연결이나 코드 복사는 이 절차에 포함하지 않는다.
+
+| 단계 | 하는 일 | 확인 기준 |
+|---|---|---|
+| 1) | 리포 폴더에서 터미널 열기 | src·tools·docs·README.md가 보임 |
+| 2) | 기본 도구 확인·설치 | Python 3.10 이상, venv 사용 가능 |
+| 3)~4) | 가상환경 설치·도움말 확인 | --help 출력 |
+| 5) | 자동 테스트 | 수집기 24개, 전체 선택 시 36개 통과 |
+| 2절 | 합성 PCAP 저장·재분석 | Deauth 2건 전달·저장·재분석 |
+
+### 1) 리포 폴더에서 터미널 열기
+
+Kali 파일 관리자에서 옮겨둔 리포 폴더를 열고 **여기서 터미널 열기**를 선택한다. `src`나 `tools` 안이 아니라 두 폴더가 함께 보이는 최상위 폴더에서 시작한다.
+
+```bash
+pwd
+ls README.md src tools docs
+ls tools/packet_capture_validator/validate.py
+```
+
+파일이 없다고 나오면 현재 위치와 받은 소스 버전을 확인한다. 이후 명령은 같은 터미널에서 이어서 실행한다.
+
+### 2) 기본 도구 확인·설치
+
+Kali에서 실행한다. macOS에서는 Python 3.10 이상을 준비한 뒤 3)으로 진행한다.
+
+```bash
+sudo apt update
+sudo apt install -y python3-venv python3-pip
+python3 --version
+```
+
+### 3) 가상환경 생성
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install 'scapy>=2.6,<3' 'rich>=13,<15'
-.venv/bin/python -m unittest tools.packet_capture_validator.test_capture tools.wifi_monitor_validator.test_monitor -v
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
-Scapy는 새 수집기에서, Rich는 기존 모니터 테스트에서 사용한다. 오프라인 수집기 검증에는 AWID3나 pyarrow가 필요하지 않다.
+클론은 소스만 가져오므로 가상환경 생성과 패키지 설치는 별도로 필요하다. Scapy는 수집기에, Rich는 기존 모니터의 회귀 테스트에 사용한다. 가상환경은 각 실행 환경에서 새로 만든다. 공용 requirements에는 AWID3 데이터 처리용 pyarrow도 포함되지만, 이 합성 검증은 AWID3 파일을 요구하지 않는다.
 
-저장소 루트에서 `.venv/bin/python cmd/packet_capture.py --help` 또는 `-h`로 사용 가능한 옵션과 설명을 확인한다.
-
-## 2. 무선 장비 없이 실행
-
-아래 PCAP 경로가 이미 존재하면 다른 이름으로 바꾼다. 합성 파일의 BSSID는 익명 예시다.
+### 4) 실행기의 도움말 확인
 
 ```bash
-.venv/bin/python -m tools.packet_capture_validator.make_fixture /tmp/wips-fixture.pcap
-.venv/bin/python cmd/packet_capture.py \
-  --read /tmp/wips-fixture.pcap --bssid 02:00:00:00:00:01 \
-  --write /tmp/wips-selected.pcap
-.venv/bin/python cmd/packet_capture.py --read /tmp/wips-selected.pcap
+.venv/bin/python -m tools.packet_capture_validator.validate --help
 ```
 
-첫 실행의 최종 JSON은 `status=completed`, `observed=7`, `emitted=4`, `consumed=4`, `deauth=2`, `disassoc=1`, `beacon=1`이어야 한다. retry 프레임도 그대로 전달하므로 Deauth는 2건이다. 재읽기는 관찰·전달·소비가 모두 4건이어야 한다.
+`--help` 또는 `-h`는 옵션을 보여주고 종료한다. 실제 수집은 시작하지 않는다.
 
-`--frames disconnect`를 추가하면 Deauth·Disassoc 3건만 전달한다. 기본 `management`는 Beacon을 포함해 평상시 수신 상태도 확인할 수 있다. 이 CLI는 Detector 대신 이벤트를 세고 버리는 테스트 소비자를 연결한다. 출력은 공격 판정 결과가 아니다.
+### 5) 자동 테스트
 
-Deauth만 전달하려면 다음과 같이 실행한다.
+수집기만 검증하려면 다음 명령을 실행한다. 마지막에 `Ran 24 tests`, `OK`가 표시되어야 한다.
 
 ```bash
-.venv/bin/python cmd/packet_capture.py \
-  --read /tmp/wips-fixture.pcap --frames deauth
+.venv/bin/python -m unittest tools.packet_capture_validator.test_capture -v
 ```
 
-최종 통계는 `observed=7`, `ignored=5`, `emitted=consumed=deauth=2`, `disassoc=beacon=queued=0`, `status=completed`여야 한다. 재전송도 별도 객체로 전달하므로 Deauth는 2건이다. 실시간 입력에도 같은 `--frames deauth` 옵션을 사용한다.
+오프라인 Detector 연결과 기존 모니터까지 확인하려면 아래 명령을 대신 실행한다.
 
-`management`, `disconnect`, `deauth`는 프로젝트에서 정한 필터 옵션이다. 특히 `disconnect`는 IEEE 802.11의 별도 프레임 유형이 아니다. 옵션은 큐에 넣는 공용 `NormalizedEvent`와 선택적 PCAP 저장 범위를 결정한다. 화면의 JSON은 기본 약 2초마다 출력되는 누적 통계이며 패킷별 객체의 JSON 직렬화가 아니다. Deauth만 입력할 때 Detector의 첫 Window는 첫 Deauth부터 시작한다. 실제 Detector 연결 시 이 입력 범위와 무통신 중 Window 완료 동작을 함께 확인한다.
+```bash
+.venv/bin/python -m unittest \
+  tools.packet_capture_validator.test_capture \
+  tools.packet_capture_validator.test_detector_bridge \
+  tools.wifi_monitor_validator.test_monitor -v
+```
+
+| 테스트 묶음 | 개수 | 범위 |
+|---|---|---|
+| test_capture | 24 | Capture·공용 객체·큐·실패 전달·저장·종료·실행기 |
+| test_detector_bridge | 4 | 기존 오프라인 Detector 연결 |
+| test_monitor | 8 | 기존 Rich 모니터 회귀 검증 |
+| 전체 | 36 | 마지막에 Ran 36 tests, OK |
+
+실패하면 오류부터 확인한다. 자동 테스트는 무선 장비 없이 수행하며 실장비 수신 성공을 대신하지 않는다.
+
+## 2. 합성 PCAP으로 저장·재분석 확인
+
+같은 터미널·리포 루트에서 실행한다. 매번 새 임시 폴더를 만들므로 기존 캡처를 덮어쓰지 않는다.
+
+```bash
+test_dir=$(mktemp -d /tmp/wips-check.XXXXXX)
+
+.venv/bin/python -m tools.packet_capture_validator.make_fixture \
+  "$test_dir/fixture.pcap"
+
+.venv/bin/python -m tools.packet_capture_validator.validate \
+  --read "$test_dir/fixture.pcap" \
+  --frames deauth \
+  --write "$test_dir/deauth.pcap"
+
+.venv/bin/python -m tools.packet_capture_validator.validate \
+  --read "$test_dir/deauth.pcap" \
+  --frames deauth
+```
+
+| 실행 | 기대 결과 |
+|---|---|
+| 합성 패킷 생성 | 총 7개: Deauth 2, Disassoc 1, Beacon 2, Data 1, Control 1 |
+| Deauth 선택·저장 | completed, observed=7, ignored=5, emitted=consumed=deauth=2, queued=0 |
+| 저장 파일 재분석 | completed, observed=emitted=consumed=deauth=2, ignored=queued=0 |
+
+필터를 비교하려면 첫 합성 파일을 다른 옵션으로 읽는다. `management`는 5건, `disconnect`는 3건, `deauth`는 2건을 전달한다. `--bssid 02:00:00:00:00:01`로 management를 제한하면 4건이다. 재전송도 별도 객체로 전달한다.
+
+`disconnect`는 프로젝트가 정의한 Deauth·Disassoc 묶음 필터이며 IEEE 802.11의 별도 프레임 유형이 아니다. 필터는 공용 객체와 선택적 PCAP 저장 범위를 결정한다. JSON 출력은 기본 약 2초마다 출력되는 누적 통계이며 패킷별 객체의 직렬화가 아니다. 실제 Detector 연결 검증은 6절에서 별도로 수행한다.
 
 ## 3. Kali에서 airodump-ng와 수신 확인
+
+실수신에는 시스템 도구도 필요하다. 다음은 Kali용 설치 명령이며 pip 의존성 파일과 구분한다. 저장소를 직접 클론하면 공유 폴더 복사용 `rsync`는 필요 없다.
+
+```bash
+sudo apt install -y iw iproute2 usbutils aircrack-ng
+```
 
 확인된 환경은 RTL8188FTV / `rtl8xxxu` / `mon0` / monitor mode / 채널 1이다. **실제 대상 AP의 채널을 먼저 확인한다.**
 
@@ -61,7 +137,7 @@ sudo airodump-ng --channel 1 mon0
 
 ```bash
 iw dev mon0 info
-sudo .venv/bin/python cmd/packet_capture.py \
+sudo .venv/bin/python -m tools.packet_capture_validator.validate \
   --iface mon0 --channel 1 --duration 30
 ```
 
@@ -78,9 +154,9 @@ sudo .venv/bin/python cmd/packet_capture.py \
 Kali 내부 디렉터리에 최대 64 MiB까지 기록한다. BSSID를 지정하려면 `--bssid` 옵션을 추가한다.
 
 ```bash
-sudo .venv/bin/python cmd/packet_capture.py \
+sudo .venv/bin/python -m tools.packet_capture_validator.validate \
   --iface mon0 --channel 1 --duration 30 --write /tmp/wips-live.pcap
-sudo .venv/bin/python cmd/packet_capture.py --read /tmp/wips-live.pcap
+sudo .venv/bin/python -m tools.packet_capture_validator.validate --read /tmp/wips-live.pcap
 ```
 
 원본 PCAP에는 실제 네트워크 식별자가 포함되며 소유자만 읽고 쓸 수 있다. root로 캡처한 파일을 재읽을 때도 접근 권한이 필요하다. Wireshark로 열어 프레임 종류·주소·시퀀스를 비교할 때는 캡처 파일의 읽기 권한을 가진 일반 사용자로 실행한다.
@@ -90,7 +166,7 @@ sudo .venv/bin/python cmd/packet_capture.py --read /tmp/wips-live.pcap
 기본 정책 `strict`는 파일 순서에서 기록 시각이 뒤로 가면 중단한다. 사용자의 실제 Deauth PCAP 재분석에서도 이 검사가 발생했다. 로그만으로 시각 역전의 원인이나 크기는 확인할 수 없다. 원본 파일을 보존하면서 끝까지 읽으려면 다음과 같이 명시적으로 `clamp`를 선택한다.
 
 ```bash
-sudo .venv/bin/python cmd/packet_capture.py \
+sudo .venv/bin/python -m tools.packet_capture_validator.validate \
   --read /tmp/wips-live.pcap --frames deauth --pcap-time-policy clamp
 ```
 
@@ -110,7 +186,7 @@ run_dir="$PWD"
 sudo systemd-run --unit=wips-capture-check --collect \
   --property=Type=exec --property="WorkingDirectory=$run_dir" \
   --property=TimeoutStopSec=10s \
-  "$run_dir/.venv/bin/python" "$run_dir/cmd/packet_capture.py" \
+  "$run_dir/.venv/bin/python" -m tools.packet_capture_validator.validate \
   --iface mon0 --channel 1 --duration 60
 sudo journalctl -u wips-capture-check -f
 ```
@@ -127,7 +203,7 @@ sudo journalctl -u wips-capture-check --no-pager -n 10
 
 ## 6. Capture 큐와 기존 Detector 연결 확인
 
-아래 개발 도구는 한 번 읽기를 마친 PCAP의 Deauth를 실제 `PacketCapture` 큐에서 꺼내 기존 오프라인 `detect()`에 전달한다. 전달되는 객체는 `src.contracts.NormalizedEvent`이며 JSON으로 변환하지 않는다. 출력 JSON은 결과 요약이다. 무선 인터페이스·송신·pyarrow 설치는 필요하지 않다.
+아래 개발 도구는 한 번 읽기를 마친 PCAP의 Deauth를 실제 `PacketCapture` 큐에서 꺼내 기존 오프라인 `detect()`에 전달한다. 전달되는 객체는 `contracts.NormalizedEvent`이며 JSON으로 변환하지 않는다. 출력 JSON은 결과 요약이다. 무선 인터페이스·송신·pyarrow 설치는 필요하지 않다.
 
 ```bash
 .venv/bin/python -m tools.packet_capture_validator.check_detector
@@ -171,3 +247,5 @@ sudo .venv/bin/python -m tools.packet_capture_validator.check_detector \
 2026-10-01 인수인계 전 전체 34개(수집기 22, 연결 4, 기존 모니터 8)를 다시 실행해 통과했다. 사용자는 Kali에서 실제 PCAP 5,120개 공용 객체가 기존 Detector에 입력되고 205개 구간이 ATTACK으로 판정됨을 확인했다. 첫 구간의 score는 1.0, raw·deduplicated·burst는 각각 256이었다. 이는 해당 보정 PCAP의 오프라인 판정이며 실시간 Worker나 공격 확정·알림의 통합 검증은 아니다.
 
 2026-10-01 추가 사용자 보고: 터미널 종료 후 백그라운드 수집 유지 확인 완료. Wireshark 필드 대조, USB 분리 시 오류 처리, 장시간 수집은 다음 주에 진행한다. Detector 담당자는 실시간 큐 소비·Window 판정을, UI·Event Handler 담당자는 결과·실패 기록과 알림을 맡는 구성을 기준으로 협의한다. Capture 담당자는 객체·큐·공용 시계·종료 처리 통합 검증에 참여한다. Bootstrap 조립 담당은 팀에서 정하고, 제품용 systemd의 부팅 시작·재시작·권한 설정도 다음 주 작업으로 둔다.
+
+2026-10-03 통합 브랜치 피드백 반영: 실행기를 `validate.py` 모듈로 이동하고 Capture·검증기의 import를 기존 Event Handler와 같은 `contracts`·`packet_capture`로 통일했다. Event Handler와 공용 계약 파일은 수정하지 않았다. 수집기 24개, 오프라인 연결 4개, 기존 모니터 8개를 별도 범위로 검증한다. 추가 검증은 새 모듈의 도움말 실행과 실제 Capture 실패 객체를 기존 Event Handler에 전달하는 경계 검사다. 후자는 기록·알림 클라이언트를 대체하므로 실제 알림 전송 검증은 아니다.

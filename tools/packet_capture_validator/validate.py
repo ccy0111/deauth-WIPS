@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Run Packet Capture with a diagnostic queue consumer, without a Detector."""
+"""Validate Packet Capture with a diagnostic queue consumer, without a Detector.
+
+Run from the repository root with:
+python -m tools.packet_capture_validator.validate --help
+"""
 
 from __future__ import annotations
 
@@ -13,11 +17,8 @@ import signal
 import sys
 import time
 
-# Support direct invocation without installing the repository as a package.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from src.packet_capture import LinuxMonitorSource, PacketCapture, PcapSource
-from src.packet_capture.capture import MAC_PATTERN
+from packet_capture import LinuxMonitorSource, PacketCapture, PcapSource
+from packet_capture.capture import MAC_PATTERN
 
 
 def positive_number(value):

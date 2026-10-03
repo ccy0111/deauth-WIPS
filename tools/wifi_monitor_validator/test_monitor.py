@@ -6,12 +6,10 @@ from pathlib import Path
 
 from scapy.all import Dot11, Dot11Beacon, Dot11Deauth, Dot11Disas, Ether, IP, RadioTap, Raw, rdpcap, wrpcap
 
-ROOT = Path(__file__).resolve().parents[2] # wifi_monitor.py를 포함하는 프로젝트 루트 디렉토리
+from libs.wifi_monitor import Monitor, parse_frame
+
+ROOT = Path(__file__).resolve().parents[2]
 MONITOR_DIR = ROOT / "libs"
-
-sys.path.insert(0, str(MONITOR_DIR))
-
-from wifi_monitor import Monitor, parse_frame
 
 AP = "02:00:00:00:00:01"
 STA = "02:00:00:00:00:02"
