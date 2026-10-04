@@ -1,0 +1,1 @@
+"""Linux desktop interface for the deauthentication WIPS service."""
