@@ -5,6 +5,18 @@ from .component_failure import ComponentFailure, FailureSource
 from .detection_result import DetectionEvidence, DetectionResult, DetectionState
 from .normalized_event import NormalizedEvent
 from .notification_event import NotificationEvent
+from .params import (
+    ATTACK_COUNT_THRESHOLD,
+    ATTACK_COUNT_WINDOW_SECONDS,
+    ATTACK_NOTIFICATION_INTERVAL_SECONDS,
+    ATTACK_RECOVERY_SECONDS,
+    ATTACK_THRESHOLD,
+    BURST_GAP_SECONDS,
+    DEAUTH_COUNT_THRESHOLD,
+    WARNING_THRESHOLD,
+    WINDOW_SIZE,
+    WINDOW_STRIDE,
+)
 from .record_json import (
     decode_attack_record,
     decode_component_failure,
@@ -20,6 +32,13 @@ from .shared_values import (
 
 __all__ = [
     "ATTACK_RECORD_DIRECTORY",
+    "ATTACK_COUNT_THRESHOLD",
+    "ATTACK_COUNT_WINDOW_SECONDS",
+    "ATTACK_NOTIFICATION_INTERVAL_SECONDS",
+    "ATTACK_RECOVERY_SECONDS",
+    "ATTACK_THRESHOLD",
+    "BURST_GAP_SECONDS",
+    "DEAUTH_COUNT_THRESHOLD",
     "FAILURE_RECORD_DIRECTORY",
     "MISSING_GROUP_KEY",
     "WIPSD_SYSTEMD_UNIT",
@@ -31,6 +50,9 @@ __all__ = [
     "FailureSource",
     "NormalizedEvent",
     "NotificationEvent",
+    "WARNING_THRESHOLD",
+    "WINDOW_SIZE",
+    "WINDOW_STRIDE",
     "decode_attack_record",
     "decode_component_failure",
     "encode_attack_record",

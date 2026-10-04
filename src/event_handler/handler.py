@@ -10,7 +10,6 @@ from contracts import (
     AttackRecord,
     ComponentFailure,
     DetectionResult,
-    DetectionState,
     NotificationEvent,
 )
 
@@ -68,20 +67,7 @@ class EventHandler:
                 "result must be a DetectionResult"
             )
 
-        if result.state is DetectionState.ATTACK:
-            self._handle_attack(result)
-            return
-
-        if result.state is DetectionState.NORMAL:
-            self.state_tracker.clear(result.source_id)
-            return
-
-        if result.state is DetectionState.WARNING:
-            return
-
-        raise ValueError(
-            f"unknown detection state: {result.state!r}"
-        )
+        self._handle_result(result)
 
     def handle_component_failure(
         self,
@@ -106,15 +92,11 @@ class EventHandler:
         finally:
             self.stop_monitoring()
 
-    def _handle_attack(
+    def _handle_result(
         self,
         result: DetectionResult,
     ) -> None:
-        decision = (
-            self.state_tracker.register_attack_candidate(
-                result
-            )
-        )
+        decision = self.state_tracker.register_result(result)
 
         if decision.first_confirmation:
             record = AttackRecord(

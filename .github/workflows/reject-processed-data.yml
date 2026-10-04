@@ -1,0 +1,24 @@
+name: Reject tracked processed data
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  reject-processed-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Reject tracked files under data/processed
+        shell: bash
+        run: |
+          tracked_files="$(git ls-files -- 'data/processed/**')"
+          if [[ -n "$tracked_files" ]]; then
+            echo "Files under data/processed must not be tracked:" >&2
+            echo "$tracked_files" >&2
+            exit 1
+          fi
