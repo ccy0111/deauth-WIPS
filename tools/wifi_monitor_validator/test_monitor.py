@@ -6,10 +6,14 @@ from pathlib import Path
 
 from scapy.all import Dot11, Dot11Beacon, Dot11Deauth, Dot11Disas, Ether, IP, RadioTap, Raw, rdpcap, wrpcap
 
-from libs.wifi_monitor import Monitor, parse_frame
-
 ROOT = Path(__file__).resolve().parents[2]
 MONITOR_DIR = ROOT / "libs"
+
+# A direct file run starts sys.path in tools/wifi_monitor_validator, not ROOT.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
+
+from libs.wifi_monitor import Monitor, parse_frame
 
 AP = "02:00:00:00:00:01"
 STA = "02:00:00:00:00:02"

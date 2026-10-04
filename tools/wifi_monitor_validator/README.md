@@ -18,8 +18,12 @@
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install 'scapy>=2.6,<3' 'rich>=13,<15'
 .venv/bin/python -m unittest tools.wifi_monitor_validator.test_monitor -v
 ```
 
 정상 결과는 `Ran 8 tests`, `OK`다. 제품 서비스에는 포함하지 않는 개발용 도구이며, 역할·입출력·경로 문제 확인은 [설계 명세](../../docs/design/tools/wifi_monitor_validator/README.md)를 따른다.
+
+파일 직접 실행도 지원한다: `.venv/bin/python tools/wifi_monitor_validator/test_monitor.py -v`.
+
+VS Code에서 `Import could not be resolved`가 보이면 리포 루트를 열고 **Python: Select Interpreter**에서 이 리포의 `.venv/bin/python`을 선택한다. 패키지를 다른 Python에 설치해도 현재 편집기가 사용하는 환경에는 적용되지 않는다.

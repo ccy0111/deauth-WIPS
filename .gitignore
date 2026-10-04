@@ -4,11 +4,10 @@ AGENTS.md
 /test/
 /tests/
 
-# Personal dependency specifications; root requirements.txt is shared
+# Per-developer dependency specifications
 requirements*.txt
 requirements*.in
 requirements/
-!/requirements.txt
 
 # Python environments and caches
 .venv/
