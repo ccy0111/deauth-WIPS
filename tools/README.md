@@ -12,6 +12,8 @@
 
 ## 현재 개발 모듈
 
+공용 Python 의존성은 루트 `requirements.txt`로 관리한다. 저장소 루트에서 `.venv/bin/python -m pip install -r requirements.txt`로 설치한다. 가상환경과 개인 추가 의존성 파일은 로컬에서 관리한다.
+
 | 디렉터리 | 책임 | 서비스 편입 후보 |
 |---|---|---|
 | `data_generator/` | 원본 메타데이터에서 재현 가능한 데이터 분할 명세 생성 | 학습·검증 데이터 준비 도구 |
@@ -19,3 +21,4 @@
 | `detector_parameter_tuner/` | 탐지 입력, 규칙 실행, 평가, 피드백과 전체 튜닝 실행 연결 | WIDS 탐지 코어 및 오프라인 파라미터 튜너 |
 | `event_handler_validator/` | 공격 상태 전이와 이벤트별 기록·알림·종료 동작 검증 | Event Handler 명세 회귀 검증 도구 |
 | `wifi_monitor_validator/` | 합성 패킷과 임시 PCAP으로 Wi-Fi 패킷 모니터 동작 검증 | 패킷 수집·파싱 경로 검증 도구 |
+| `packet_capture_validator/` | 공용 이벤트 정규화, 큐·실패·종료와 PCAP 입출력 검증 | 서비스용 Packet Capture 검증 도구 |
