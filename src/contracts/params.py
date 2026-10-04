@@ -1,8 +1,8 @@
-"""Current runtime parameters shared by WIPS components.
+"""Versioned detection and attack-state parameters shared by WIPS components.
 
-These constants mirror the selected parameter-tuning result.  Bootstrap should
-eventually load an external configuration and inject equivalent validated
-values instead of treating this module as permanent configuration storage.
+These constants mirror the selected parameter-tuning result.  A changed tuning
+result is released with a new application version; values do not change during
+one program execution.
 """
 
 

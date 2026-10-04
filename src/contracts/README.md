@@ -16,6 +16,6 @@ Packet Capture, Detector, Event Handler, Desktop App과 Notification Bridge가 �
 
 `MISSING_GROUP_KEY`는 BSSID가 없는 탐지 그룹의 공통 표현이며, `WIPSD_SYSTEMD_UNIT`은 Desktop App과 서비스 설치 영역이 참조하는 systemd unit 이름이다. `notification_socket_path()`는 Event Handler와 Notification Bridge가 같은 사용자 세션의 Unix socket 위치를 계산하게 한다.
 
-`params.py`는 파라미터 튜닝에서 선택된 현재 탐지값과 Event Handler의 상태 전이 시간값을 Detector와 Event Handler가 함께 참조하도록 제공한다. 이 값들은 Bootstrap 구현 전까지 사용하는 임시 단일 원본이며, 이후에는 외부 설정을 Bootstrap이 읽고 검증한 뒤 각 구성요소에 주입하는 구조로 교체한다.
+`params.py`는 파라미터 튜닝에서 선택된 현재 탐지값과 Event Handler의 상태 전이 시간값을 Detector와 Event Handler가 함께 참조하도록 제공한다. 이 값들은 실행 시 선택하는 환경 설정이 아니라 제품 버전에 포함되는 단일 원본이다. 추가 데이터셋의 튜닝으로 값이 변경되면 코드와 함께 새 제품 버전으로 배포하며 실행 중에는 변경하지 않는다.
 
 자료구조의 필드와 제약은 [`docs/design/system_architecture/schemas/`](../../docs/design/system_architecture/schemas/)에 정의된다. 데몬 내부 상호작용 모델은 Python 객체로 전달되며, `AttackRecord`와 파일로 보존하는 `ComponentFailure`는 각각 독립된 JSON 파일로 직렬화된다.

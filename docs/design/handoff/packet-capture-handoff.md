@@ -1,6 +1,7 @@
 # Packet Capture 인수인계
 
 2026-10-03 · integration/packet-capture · 기능 명세 / 공개 인터페이스 / 검증 결과
+Packet capture기의 기능을 독립적으로 수행 가능한 packet_capture_validator를 동작하는 방법과 출력을 기술한 문서이다.
 
 ## 1. 구현한 기능
 

@@ -25,10 +25,10 @@ capture.join()
 
 `PacketCapture` 객체 하나는 세션 하나다. 새 객체마다 새로운 `source_id`가 생긴다. 같은 시각의 이벤트도 관찰 순서로 전달하며 `source_record_id`는 관찰 순번의 문자열이다.
 
-- `frame_scope="deauth"`는 Deauth(type=0, subtype=12)만 전달한다. `management` 기본값은 모든 관리 프레임, `disconnect`는 Deauth와 Disassoc를 전달한다. 이 이름들은 프로젝트에서 정한 필터 옵션이며, `disconnect`는 IEEE 802.11의 별도 프레임 유형이 아니다. CLI에서는 `--frames deauth`로 선택한다.
-- Deauth 전용 필터도 재전송을 보존하고 같은 공용 `NormalizedEvent`를 전달한다. 실제 Detector 연결 시 전달 범위를 합의한다. Deauth만 입력하면 첫 Deauth가 첫 Window의 시작점이 되며 이벤트가 없는 구간은 탐지 결과를 만들지 않는다.
+- `frame_scope="deauth"`는 Deauth(type=0, subtype=12)만 전달한다. `management` 기본값은 모든 관리 프레임, `disconnect`는 Deauth와 Disassoc를 전달한다. 이 이름들은 프로젝트에서 정한 필터 옵션이며, `disconnect`는 IEEE 802.11의 별도 프레임 유형이 아니다. `wipsd` Bootstrap과 제품 CLI는 `deauth`를 사용한다.
+- Deauth 전용 필터도 재전송을 보존하고 같은 공용 `NormalizedEvent`를 전달한다. Deauth만 입력하면 첫 Deauth가 첫 Window의 시작점이 되며 이벤트가 없는 구간은 탐지 결과를 만들지 않는다.
 - 관리 프레임에 한정하여 addr2/addr1/addr3를 SA/DA/BSSID로 사용한다. 알 수 없는 주소는 `None`이다. retry 제거와 공격 판정은 수행하지 않는다.
-- 크기가 제한된 큐가 지정 시간 안에 비워지지 않으면 실패를 알리고 종료한다. 기본 1024건·0.25초는 개발값이다.
+- 크기가 제한된 큐가 지정 시간 안에 비워지지 않으면 실패를 알리고 종료한다. `wipsd`는 런타임 큐 계약에 따라 1,024건과 0.25초를 사용하며, 독립 검증 도구는 부하 시험을 위해 이 값을 덮어쓸 수 있다.
 - Linux 입력은 모드와 채널을 시작 시와 약 1초마다 확인한다. 인터페이스가 사라지거나 채널이 바뀌면 실패한다. 외부 명령의 대기는 최대 2초이며, 패킷 수신 대기는 0.2초다.
 - 패킷을 전체 보관하지 않고 한 건씩 처리한다. 캡처 중 원시 소켓은 계속 열어 두며 출력 통계는 별도 스레드가 조회한다.
 - `PcapSource`는 파일을 한 번 순회한다. `clock=lambda: source.event_time`으로 주입하면 첫 패킷을 0초로 하여 원본 시간 간격을 유지한다. 기본 `timestamp_policy="strict"`는 역순 시각을 실패로 처리한다. `timestamp_policy="clamp"`는 뒤로 가는 객체 시각을 직전 객체 시각으로 보정하며 파일 순서와 원본 패킷 시각은 보존한다. CLI에서는 `--read`에 `--pcap-time-policy clamp`를 추가한다. 계속 쓰는 중인 PCAP은 입력하지 않는다.

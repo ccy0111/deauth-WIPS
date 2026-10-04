@@ -14,7 +14,8 @@
       "transport": {
         "process_boundary": "same_process",
         "mechanism": "in_process_event_queue",
-        "exchange_pattern": "asynchronous_one_way"
+        "exchange_pattern": "asynchronous_one_way",
+        "queue_contract_ref": "../schemas/runtime-queue-config.schema.json#/$defs/detector_to_event_handler"
       },
       "payload_schema": "../schemas/detection-result.schema.json",
       "payload_binding": {
@@ -38,7 +39,8 @@
       "transport": {
         "process_boundary": "same_process",
         "mechanism": "in_process_event_queue",
-        "exchange_pattern": "asynchronous_one_way"
+        "exchange_pattern": "asynchronous_one_way",
+        "queue_contract_ref": "../schemas/runtime-queue-config.schema.json#/$defs/detector_to_event_handler"
       },
       "payload_schema": "../schemas/component-failure.schema.json",
       "description": "비동기 중단 이벤트 상호작용이다. Detector가 이벤트 처리 또는 탐지 판정 기능을 더 이상 지속할 수 없을 때 생성된다. Event Handler는 상세 원인에 따라 분기하지 않고 감시 기능을 중단한 뒤 실패 사실을 기록하고 감시 실패 알림으로 변환한다. 상세 원인 처리와 디버그 정보는 Detector 내부 영역에 속한다."

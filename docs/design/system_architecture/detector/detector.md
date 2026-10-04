@@ -34,7 +34,7 @@ Detector는 `contracts/params.py`의 현재 튜닝값을 생성 시 검증하고
 - `advance_time()`은 입력 큐에 도착한 이벤트를 처리한 뒤 호출하며, 패킷이 없는 동안에도 공유 시계에 따라 Window를 완료한다.
 - `close()`는 아직 완료되지 않은 Window를 폐기하며 마지막 Window를 강제로 확정하지 않는다. 중복 호출을 허용한다.
 - 종료 이후 `process_event()` 또는 `advance_time()`을 호출하면 `RuntimeError`가 발생한다.
-- `DetectorWorker`는 하나의 Detector를 소유하는 단일 FIFO 소비 루프다. Bootstrap이 스레드, 입력 큐와 무제한 출력 큐를 생성하고 Worker의 시작·중단·join을 관리한다.
+- `DetectorWorker`는 하나의 Detector를 소유하는 단일 FIFO 소비 루프다. Bootstrap이 [런타임 큐 구성](../schemas/runtime-queue-config.schema.json)에 따라 스레드, 입력 큐와 무제한 출력 큐를 생성하고 Worker의 시작·중단·join을 관리한다.
 - Worker는 처리한 입력마다 `task_done()`을 호출하고 입력 timeout에는 `advance_time()`을 호출한다. 정상 종료 시 대기 중인 입력을 추가 처리하거나 미완료 Window를 flush하지 않는다.
 - Packet Capture 연결, Event Handler 실행과 프로세스 종료 조립은 Bootstrap의 책임이다.
 

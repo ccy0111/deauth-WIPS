@@ -1,0 +1,6 @@
+[packet_capture]
+interface = "mon0"
+channel = 1
+
+[notification]
+user_id = 1000

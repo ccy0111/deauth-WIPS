@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deauth-wips.local/schemas/runtime-queue-config.schema.json",
+  "title": "WipsdRuntimeQueueConfig",
+  "description": "Bootstrap이 wipsd 내부 계층을 연결할 때 생성해야 하는 FIFO 큐와 소비 순서를 정의한다. 큐는 프로세스 내부 Python 객체이며 payload 직렬화는 수행하지 않는다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "packet_capture_to_detector",
+    "detector_to_event_handler",
+    "packet_capture_failure_to_event_handler",
+    "event_handler_dispatch",
+    "lifecycle"
+  ],
+  "properties": {
+    "packet_capture_to_detector": {
+      "$ref": "#/$defs/packet_capture_to_detector"
+    },
+    "detector_to_event_handler": {
+      "$ref": "#/$defs/detector_to_event_handler"
+    },
+    "packet_capture_failure_to_event_handler": {
+      "$ref": "#/$defs/packet_capture_failure_to_event_handler"
+    },
+    "event_handler_dispatch": {
+      "$ref": "#/$defs/event_handler_dispatch"
+    },
+    "lifecycle": {
+      "$ref": "#/$defs/lifecycle"
+    }
+  },
+  "$defs": {
+    "packet_capture_to_detector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mechanism",
+        "ordering",
+        "bounded",
+        "capacity",
+        "producer_put_timeout_seconds",
+        "consumer_poll_interval_seconds",
+        "producer_count",
+        "consumer_count",
+        "payload",
+        "on_full"
+      ],
+      "properties": {
+        "mechanism": {
+          "const": "queue.Queue"
+        },
+        "ordering": {
+          "const": "fifo"
+        },
+        "bounded": {
+          "const": true
+        },
+        "capacity": {
+          "const": 1024,
+          "description": "큐가 동시에 보관할 수 있는 NormalizedEvent의 최대 개수다."
+        },
+        "producer_put_timeout_seconds": {
+          "const": 0.25,
+          "description": "Packet Capture가 포화된 큐에 이벤트를 넣기 위해 기다리는 최대 시간이다."
+        },
+        "consumer_poll_interval_seconds": {
+          "const": 0.05,
+          "description": "Detector Worker가 입력을 기다린 뒤 공용 시계 진행과 종료 요청을 확인하는 간격이다."
+        },
+        "producer_count": {
+          "const": 1
+        },
+        "consumer_count": {
+          "const": 1
+        },
+        "payload": {
+          "const": "NormalizedEvent"
+        },
+        "on_full": {
+          "const": "emit_component_failure_and_stop_capture"
+        }
+      }
+    },
+    "detector_to_event_handler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mechanism",
+        "ordering",
+        "bounded",
+        "capacity",
+        "producer_put_timeout_seconds",
+        "producer_count",
+        "consumer_count",
+        "payload"
+      ],
+      "properties": {
+        "mechanism": {
+          "const": "queue.Queue"
+        },
+        "ordering": {
+          "const": "fifo"
+        },
+        "bounded": {
+          "const": false
+        },
+        "capacity": {
+          "type": "null",
+          "description": "무제한 큐이므로 항목 수 상한이 없다. Python Queue에서는 maxsize=0으로 생성한다."
+        },
+        "producer_put_timeout_seconds": {
+          "type": "null",
+          "description": "무제한 큐에 대한 Detector 출력은 큐 포화 timeout을 사용하지 않는다."
+        },
+        "producer_count": {
+          "const": 1
+        },
+        "consumer_count": {
+          "const": 1
+        },
+        "payload": {
+          "type": "array",
+          "const": [
+            "DetectionResult",
+            "ComponentFailure"
+          ]
+        }
+      }
+    },
+    "packet_capture_failure_to_event_handler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mechanism",
+        "ordering",
+        "bounded",
+        "capacity",
+        "producer_put_timeout_seconds",
+        "producer_count",
+        "consumer_count",
+        "payload",
+        "maximum_events_per_capture_session"
+      ],
+      "properties": {
+        "mechanism": {
+          "const": "queue.SimpleQueue"
+        },
+        "ordering": {
+          "const": "fifo"
+        },
+        "bounded": {
+          "const": false
+        },
+        "capacity": {
+          "type": "null"
+        },
+        "producer_put_timeout_seconds": {
+          "type": "null"
+        },
+        "producer_count": {
+          "const": 1
+        },
+        "consumer_count": {
+          "const": 1
+        },
+        "payload": {
+          "const": "ComponentFailure"
+        },
+        "maximum_events_per_capture_session": {
+          "const": 1,
+          "description": "Packet Capture는 한 캡처 세션에서 치명적 실패를 최대 한 건만 생성한다."
+        }
+      }
+    },
+    "event_handler_dispatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "consumer_poll_interval_seconds",
+        "packet_capture_failure_priority",
+        "cross_queue_ordering"
+      ],
+      "properties": {
+        "consumer_poll_interval_seconds": {
+          "const": 0.05,
+          "description": "Bootstrap의 Event Handler 소비 루프가 두 입력 큐와 종료 요청을 다시 확인하는 최대 간격이다."
+        },
+        "packet_capture_failure_priority": {
+          "const": true,
+          "description": "캡처 실패가 관찰되면 Detector 출력 큐의 추가 결과보다 먼저 실패 처리와 종료 요청을 수행한다."
+        },
+        "cross_queue_ordering": {
+          "const": "no_total_order",
+          "description": "각 큐 내부 FIFO만 보장하며 두 큐 항목 사이의 전체 발생 순서는 정의하지 않는다."
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "scope",
+        "reuse_across_process_runs",
+        "remaining_items_on_process_shutdown"
+      ],
+      "properties": {
+        "owner": {
+          "const": "bootstrap"
+        },
+        "scope": {
+          "const": "single_wipsd_process_run"
+        },
+        "reuse_across_process_runs": {
+          "const": false
+        },
+        "remaining_items_on_process_shutdown": {
+          "const": "discard",
+          "description": "종료 시 큐 항목을 다음 캡처 세션으로 넘기지 않는다. 이미 Event Handler가 수용한 기록과 알림 처리만 완료 대상으로 본다."
+        }
+      }
+    }
+  }
+}

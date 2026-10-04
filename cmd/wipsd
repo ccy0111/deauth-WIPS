@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Foreground entry point for the wipsd systemd service."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import sys
+
+# The repository and installed application layout keep reusable packages in
+# src/.  Add that single source root before importing the composition code so
+# foreground and systemd execution use the same entry point.
+SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src"
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
+
+from bootstrap import DEFAULT_SETTINGS_PATH, SettingsError, load_settings, run
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run the Deauth WIPS daemon")
+    parser.add_argument(
+        "--config",
+        default=DEFAULT_SETTINGS_PATH,
+        help=f"wipsd TOML settings path (default: {DEFAULT_SETTINGS_PATH})",
+    )
+    arguments = parser.parse_args(argv)
+
+    try:
+        settings = load_settings(arguments.config)
+    except SettingsError as error:
+        print(f"wipsd: {error}", file=sys.stderr)
+        return 1
+
+    return run(
+        interface=settings.interface,
+        channel=settings.channel,
+        notification_user_id=settings.notification_user_id,
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
