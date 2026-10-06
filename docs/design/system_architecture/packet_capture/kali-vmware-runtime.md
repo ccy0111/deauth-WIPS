@@ -162,11 +162,11 @@ macOS 가상환경과 바이너리를 복사해 재사용하지 않고 Kali에�
 |---|---|
 | 인터페이스 | Kali가 인식한 캡처 전용 인터페이스 지정 |
 | 채널 | 대상 AP에 맞춘 고정 채널. 시작 전에 준비 |
-| 대상 BSSID | 제품 `wipsd`는 특정 BSSID로 제한하지 않고 선택한 채널 전체를 감시 |
-| 대상 프레임 | `wipsd`는 Deauth(type=0, subtype=12)만 Detector에 전달. 단독 검증 도구에서는 다른 필터 범위를 선택할 수 있음 |
-| 큐 용량·넣기 대기 시간 | `wipsd` 초기 운영값 1,024건·0.25초. 단독 검증에서는 `--queue-size`, `--put-timeout`으로 부하 조건을 바꿀 수 있음 |
+| 대상 BSSID | 필터 사용 여부와 대상을 설정으로 지정 |
+| 대상 프레임 | Detector 담당과 합의해 확정. Deauth만 남기면 정상 Window와 평가 조건도 달라지므로 기존 모니터 필터를 그대로 채택하지 않음 |
+| 큐 용량·넣기 대기 시간 | 단독 테스트 기본값 1024건·0.25초. `--queue-size`, `--put-timeout`으로 조정하고 실제 부하에서 검증 |
 
-현재 단독 테스트에서는 `--iface`, `--channel`, `--bssid`, `--frames` 등의 CLI 옵션으로 지정한다. `--channel`은 현재 채널을 검증하며 채널을 변경하지 않는다. 제품용 `wipsd`는 `bootstrap/config.py`의 고정값에 따라 Deauth 프레임을 채널 전체에서 수집하고 원본 PCAP을 저장하지 않는다. `cmd/wipsd`는 `/etc/deauth-wips/wipsd.toml`에서 인터페이스, 채널과 단일 알림 대상 사용자 UID를 읽어 Bootstrap 공개 함수에 전달한다. Window 크기와 공격 임계값은 Detector·Event Handler가 관리한다.
+현재 단독 테스트에서는 `--iface`, `--channel`, `--bssid`, `--frames` 등의 CLI 옵션으로 지정한다. `--channel`은 현재 채널을 검증하며 채널을 변경하지 않는다. 제품용 `config/` 파일 형식은 아직 확정하지 않았다. Window 크기와 공격 임계값은 Detector·Event Handler가 관리한다.
 
 ### 지속 실행과 종료
 
