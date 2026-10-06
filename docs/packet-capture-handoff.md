@@ -1,6 +1,6 @@
 # Packet Capture 인수인계
 
-2026-10-03 · integration/packet-capture · 기능 명세 / 공개 인터페이스 / 검증 결과
+2026-10-04 · integration/packet-capture · 기능 명세 / 공개 인터페이스 / 검증 결과
 
 ## 1. 구현한 기능
 
@@ -60,7 +60,7 @@ clamp는 원본을 보존하고 객체 시각만 보정한다. 판정에 영향�
 
 ### 2) 실행 전 준비
 
-3쪽의 의존성 설치 후, Linux 인터페이스의 monitor mode·채널·캡처 권한을 준비한다. 리포 루트에서 다음 경로를 설정한다. `src.contracts`와 혼용하지 않는다.
+검증기 README의 환경 준비 후, Linux 인터페이스의 monitor mode·채널·캡처 권한을 준비한다. 리포 루트에서 다음 경로를 설정한다. `src.contracts`와 혼용하지 않는다.
 
 ```bash
 export PYTHONPATH="$PWD/src"
@@ -96,22 +96,18 @@ capture = PacketCapture(
 
 ## 3. 검증기 실행과 결과
 
-### 1) 클론 후 설치·자동 검증
+### 1) 실행 준비·자동 검증
 
-클론한 저장소 루트에서 실행한다. Python 3.10 이상이 필요하며 공유 폴더 복사·rsync는 생략한다.
+환경 설치는 `tools/packet_capture_validator/README.md` 1절을 따른다. 준비를 마친 뒤 저장소 루트에서 아래 검증을 실행한다.
 
 ```bash
-sudo apt update
-sudo apt install -y python3-venv python3-pip
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m tools.packet_capture_validator.validate --help
 .venv/bin/python -m unittest tools.packet_capture_validator.test_capture \
   tools.packet_capture_validator.test_detector_bridge \
   tools.wifi_monitor_validator.test_monitor -v
 ```
 
-위 테스트는 무선 장비 없이 실행한다. Kali 실수신 도구 설치: `sudo apt install -y iw iproute2 usbutils aircrack-ng`. monitor mode·채널·권한도 준비한다.
+위 자동 테스트는 무선 장비 없이 실행한다. 실제 무선 수신 환경과 실행 절차는 같은 README 3~5절을 따른다.
 
 ### 2) PCAP 왕복·Detector 연결 확인
 

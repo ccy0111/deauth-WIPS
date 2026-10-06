@@ -46,10 +46,10 @@ python3 --version
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install 'scapy>=2.6,<3' 'rich>=13,<15'
 ```
 
-클론은 소스만 가져오므로 가상환경 생성과 패키지 설치는 별도로 필요하다. Scapy는 수집기에, Rich는 기존 모니터의 회귀 테스트에 사용한다. 가상환경은 각 실행 환경에서 새로 만든다. 공용 requirements에는 AWID3 데이터 처리용 pyarrow도 포함되지만, 이 합성 검증은 AWID3 파일을 요구하지 않는다.
+클론은 소스만 가져오므로 가상환경 생성과 패키지 설치는 별도로 필요하다. Scapy는 수집기에, Rich는 기존 모니터의 회귀 테스트에 사용한다. 가상환경은 각 실행 환경에서 새로 만든다. requirements 파일과 가상환경은 각자 로컬에서 관리한다. 이 합성 검증에는 AWID3 데이터나 pyarrow가 필요하지 않다.
 
 ### 4) 실행기의 도움말 확인
 
