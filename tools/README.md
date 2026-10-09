@@ -22,3 +22,4 @@
 | `event_handler_validator/` | 공격 상태 전이와 이벤트별 기록·알림·종료 동작 검증 | Event Handler 명세 회귀 검증 도구 |
 | `wifi_monitor_validator/` | 합성 패킷과 임시 PCAP으로 Wi-Fi 패킷 모니터 동작 검증 | 패킷 수집·파싱 경로 검증 도구 |
 | `packet_capture_validator/` | 공용 이벤트 정규화, 큐·실패·종료와 PCAP 입출력 검증 | 서비스용 Packet Capture 검증 도구 |
+| `test_packet_source/` | 예약된 원시 802.11 프레임과 제어된 입력 실패 제공 | `wipsd` 파이프라인 블랙박스 테스트 입력 도구 |
