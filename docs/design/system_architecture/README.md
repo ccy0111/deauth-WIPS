@@ -4,6 +4,7 @@
 
 - [`summary.md`](summary.md): 전체 구조, 용어, 계층별 역할과 상호작용
 - [`bootstrap/bootstrap.md`](bootstrap/bootstrap.md): `wipsd` 구성, 런타임 큐, 스레드와 생명주기 요구사항
+- [`bootstrap/pipeline-black-box-testing.md`](bootstrap/pipeline-black-box-testing.md): 패킷 입력부터 기록·알림·프로세스 상태까지의 `wipsd` 블랙박스 테스트 명세
 - [`packet_capture/packet_capture.md`](packet_capture/packet_capture.md): 패킷 수집 계층의 기능과 입·출력
 - [`packet_capture/kali-vmware-runtime.md`](packet_capture/kali-vmware-runtime.md): macOS 개발, VMware 공유 폴더를 통한 Kali 배치와 백그라운드 수집 설계안
 - [`detector/detector.md`](detector/detector.md): 탐지 계층의 기능, 입·출력과 Window 시간 진행
