@@ -24,7 +24,7 @@
 | AttackRecord | Event Handler가 실제 공격으로 확정해 파일로 보존하고 Desktop App이 읽는 공격 기록 |
 | Desktop App | 사용자의 실행과 조작을 받아 감시 시작, 환경 설정과 결과 요약을 제공하는 그래픽 프로그램 계층 |
 | NotificationEvent | 공격 탐지 또는 감시 중단처럼 사용자의 인지가 필요한 상황을 데스크톱 알림 정보로 표현한 이벤트 |
-| [Notification Bridge](https://specifications.freedesktop.org/notification/latest-single/) | NotificationEvent를 세션 알림 서비스로 전달하는 백그라운드 연결 요소 (링크 참조) |
+| [Notification Bridge](notification_bridge/notification_bridge.md) | NotificationEvent를 사용자 session bus의 Freedesktop 알림 서비스로 전달하는 별도 백그라운드 프로세스 |
 
 ### 1.3 핵심 데이터 예시
 
@@ -120,8 +120,8 @@ wipsd
 Linux 데스크톱 알림 서비스
 ```
 
-Packet Capture, Detector와 Event Handler는 하나의 데몬 프로세스(wips) 안에서 동작함
-Desktop App은 데몬과 별도의 프로세스로 존재하며 사용자가 아이콘을 클릭해 실행하는 리눅스 프로그램임
+Packet Capture, Detector와 Event Handler는 하나의 `wipsd` 데몬 프로세스 안에서 동작한다.
+Desktop App과 Notification Bridge는 데몬과 분리된 사용자 세션 프로세스다. Desktop App은 사용자가 직접 실행하는 그래픽 프로그램이고, Notification Bridge는 사용자 로그인 세션 동안 백그라운드에서 동작한다.
 
 ### 2.1 계층별 역할
 
@@ -184,6 +184,19 @@ Desktop App은 사용자가 직접 실행하고 조작하는 제품의 그래픽
 
 사용자 환경 설정은 Desktop App 내부에서 관리됨
 
+#### 2.1.5 Notification Bridge
+
+Notification Bridge는 Event Handler의 `NotificationEvent`를 사용자 세션의 Freedesktop 알림 호출로 변환하는 인프라 어댑터
+
+- 실행 사용자의 `/run/user/{uid}/deauth-wips/notification.sock`에서 `JSON + LF + EOF` 알림 이벤트를 순서대로 수신하는 기능
+- 입력을 `NotificationEvent` 계약에 따라 검증하는 기능
+- 사용자 D-Bus session bus의 `org.freedesktop.Notifications.Notify`를 호출하는 기능
+- 잘못된 입력이나 일시적인 알림 서비스 실패를 격리하고 다음 이벤트를 계속 처리하는 기능
+- systemd user service로 로그인 세션과 함께 시작·종료하고 자신이 생성한 socket을 정리하는 기능
+- `wipsd`와 독립적으로 실행하며 전달 실패 이벤트를 저장하거나 재생하지 않는 기능
+
+구체적인 프로토콜과 오류 처리는 [Notification Bridge 기능 명세](notification_bridge/notification_bridge.md)에서 정의한다.
+
 ## 3. 계층 간 상호작용
 
 ### 3.1 실시간 데이터 상호작용
@@ -194,8 +207,8 @@ Desktop App은 사용자가 직접 실행하고 조작하는 제품의 그래픽
 | Packet Capture | Detector | `NormalizedEvent` | 캡처 환경의 패킷을 탐지기가 읽을 수 있는 공통 이벤트로 전달 |
 | Detector | Event Handler | `DetectionResult` | Window별 상태, 점수와 판단 근거를 사건 처리 계층에 전달 |
 | Event Handler | Desktop App | `AttackRecord` JSON 파일 | 확정된 공격을 파일로 기록하고 통계와 최근 공격 조회에 제공 |
-| Event Handler | Notification Bridge | `NotificationEvent` | 공격 탐지와 감시 중단을 알림 정보로 구성 |
-| Notification Bridge | Linux 데스크톱 알림 서비스 | 데스크톱 알림 요청 | 사용자 세션의 상태 영역에 팝업 알림을 표시 |
+| Event Handler | Notification Bridge | `NotificationEvent` JSON + LF + EOF | 공격 탐지와 감시 중단 알림을 대상 사용자 UID의 Unix socket으로 최선 노력 전송 |
+| Notification Bridge | Linux 데스크톱 알림 서비스 | D-Bus `Notify` 호출 | 사용자 session bus를 통해 팝업 표시를 요청 |
 
 
 ### 3.2 실행 및 상태 상호작용
@@ -203,6 +216,7 @@ Desktop App은 사용자가 직접 실행하고 조작하는 제품의 그래픽
 | 생산 계층 | 소비 계층 | 전달 대상 | 상호작용 역할 |
 |---|---|---|---|
 | Desktop App | systemd | 서비스 등록·활성화·실행 요청 | 운영체제에 `wipsd`의 백그라운드 실행을 요청 |
+| systemd user manager | Notification Bridge | 사용자 프로세스 시작·종료 | 로그인 세션에서 Bridge를 시작하고 로그아웃 또는 service stop에서 정리 |
 | Packet Capture | Event Handler | `ComponentFailure` | 패킷 수집 또는 정규화 기능을 지속할 수 없음을 전달 |
 | Detector | Event Handler | `ComponentFailure` | 이벤트 처리 또는 탐지 판정 기능을 지속할 수 없다는 사실 전달 |
 | Event Handler | `wipsd` 프로세스 | 프로세스 종료 | `ComponentFailure` 수용 이후 감시 실패 기록과 알림 전송을 마치고 스스로 실행을 종료  |
@@ -211,7 +225,7 @@ Desktop App은 사용자가 직접 실행하고 조작하는 제품의 그래픽
 
 실행 프로그램 구성(Application Assembly)은 독립적으로 구현된 계층을 사용자가 실행할 수 있는 프로그램 단위로 조립하고, 각 프로그램의 진입점과 실행 경계를 정의하는 영역이다. 제품의 구성 요소와 운영체제 자원을 연결하는 구성 영역이다.
 
-WIPS는 백그라운드 감시 프로그램인 `wipsd`와 사용자 세션에서 실행되는 Desktop App을 서로 독립된 실행 프로그램으로 구성한다. 두 프로그램은 실행 주체와 생명주기가 다르므로 각각의 구성 방식을 가진다.
+WIPS는 시스템 서비스인 `wipsd`, 사용자 세션 백그라운드 프로그램인 Notification Bridge와 사용자가 직접 실행하는 Desktop App을 서로 독립된 실행 프로그램으로 구성한다. 세 프로그램은 실행 주체와 생명주기가 다르므로 각각의 구성 방식을 가진다.
 
 ### 4.1 `wipsd` Bootstrap
 
@@ -228,3 +242,9 @@ Bootstrap은 실행 환경을 확인하고 조립에 필요한 값과 객체를 
 ### 4.2 Desktop App 빌드와 번들
 
 Desktop App은 `wipsd` Bootstrap과 별개의 진입점에서 실행된다. 향후 실행 파일이나 설치 가능한 번들을 구성할 때에는 Desktop App 코드, 사용자 인터페이스 자원과 런타임 의존성을 하나의 배포 단위로 묶는다. 이 과정은 Desktop App을 사용자 세션에서 실행 가능한 프로그램으로 만드는 책임을 가지며, 데몬 내부 계층을 조립하거나 함께 실행하지 않는다.
+
+### 4.3 Notification Bridge 구성
+
+Notification Bridge는 `wipsd` 및 Desktop App과 별개의 `cmd/notification-bridge` 진입점을 가지며 `deauth-wips-notification-bridge.service` systemd user service가 사용자 로그인 세션 동안 관리한다. Bridge는 실행 사용자의 UID와 상속받은 D-Bus session bus만 사용하고 다른 사용자 UID를 실행 인자로 받지 않는다. 제품 설치 시 `wipsd` 설정의 `notification_user_id`가 Bridge를 실행할 사용자 UID와 일치하도록 구성한다.
+
+Bridge는 Desktop App과 `wipsd`의 실행 여부와 무관하게 사용자 로그인 세션 동안 동작한다. `wipsd`가 종료되면 별도의 상태 동기화나 종료 요청 없이 다음 연결을 기다린다. 로그인 전, Bridge 정지 또는 D-Bus 실패 중에도 `wipsd`의 공격·실패 기록은 계속 생성되며 전달하지 못한 데스크톱 알림은 저장하거나 재생하지 않는다. 세부 실행, 보안, timeout과 진단 계약은 [Notification Bridge 기능 명세](notification_bridge/notification_bridge.md)를 단일 원본으로 사용한다.

@@ -2,3 +2,4 @@ scapy>=2.6,<3
 rich>=13,<15
 pyarrow>=18
 tomli>=2,<3; python_version < "3.11"
+dbus-next>=0.2.3,<0.3

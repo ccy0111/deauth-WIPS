@@ -5,6 +5,7 @@ from pathlib import Path
 
 MISSING_GROUP_KEY = "<missing>"
 WIPSD_SYSTEMD_UNIT = "wipsd.service"
+NOTIFICATION_MAX_MESSAGE_SIZE_BYTES = 65536
 
 
 def notification_socket_path(user_id: int) -> Path:

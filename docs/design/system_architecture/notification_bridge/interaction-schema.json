@@ -1,0 +1,117 @@
+{
+  "produces": [
+    {
+      "name": "DesktopNotificationRequest",
+      "interaction_type": "dbus_method_call",
+      "producer": {
+        "name": "Notification Bridge",
+        "runtime_form": "Linux 사용자 세션의 백그라운드 프로세스"
+      },
+      "consumer": {
+        "name": "Linux desktop notification service",
+        "runtime_form": "사용자 D-Bus session bus의 Freedesktop 알림 서비스"
+      },
+      "transport": {
+        "process_boundary": "cross_process",
+        "mechanism": "dbus_session_bus",
+        "exchange_pattern": "sequential_method_call",
+        "service": "org.freedesktop.Notifications",
+        "object_path": "/org/freedesktop/Notifications",
+        "interface": "org.freedesktop.Notifications",
+        "method": "Notify",
+        "input_signature": "susssasa{sv}i",
+        "output_signature": "u",
+        "client_library": "dbus-next>=0.2.3,<0.3"
+      },
+      "payload_binding": {
+        "app_name": "Deauth WIPS",
+        "replaces_id": 0,
+        "app_icon": "",
+        "summary_from": "NotificationEvent.title",
+        "body_from": "NotificationEvent.body",
+        "actions": [],
+        "hints": {},
+        "expire_timeout": -1,
+        "returned_notification_id": "discard"
+      },
+      "description": "Bridge가 검증한 NotificationEvent 한 건을 사용자 세션의 Freedesktop Notify 호출 한 번으로 변환한다. 실제 알림 표시는 데스크톱 알림 서비스의 책임이다."
+    }
+  ],
+  "consumes": [
+    {
+      "name": "NotificationEvent",
+      "producer": "Event Handler",
+      "interaction_ref": "../event_handler/interaction-schema.json",
+      "transport_constraints": {
+        "payload_schema": "../schemas/notification-event.schema.json",
+        "encoder": "contracts.encode_notification_event",
+        "decoder": "contracts.decode_notification_event",
+        "framing": "one_utf8_json_object_followed_by_one_lf_then_eof_per_connection",
+        "sender_closes_after_send": true,
+        "maximum_message_size_bytes": 65536,
+        "maximum_read_bytes_for_oversize_detection": 65537,
+        "response": "none"
+      }
+    }
+  ],
+  "runtime_policy": {
+    "ordering": "single_consumer_fifo",
+    "idle_timeout_seconds": null,
+    "timeouts_seconds": {
+      "event_handler_connect_and_send": 1.0,
+      "existing_socket_probe": 0.2,
+      "bridge_read_through_eof_total": 1.0,
+      "dbus_connect": 2.0,
+      "dbus_notify_call": 2.0,
+      "shutdown_grace": 2.0
+    },
+    "on_invalid_input": "discard_connection_and_continue",
+    "on_dbus_failure": "discard_event_reset_connection_and_continue",
+    "notification_retry": "none",
+    "fallback": "persisted_attack_or_component_failure_record",
+    "exit_codes": {
+      "normal_signal_or_session_stop": 0,
+      "startup_or_unrecoverable_internal_failure": 1
+    },
+    "socket_security": {
+      "runtime_directory_mode": "0700",
+      "existing_runtime_directory_check": "lstat_non_symlink_directory_same_euid_exact_mode_or_exit_1_without_mutation",
+      "create_runtime_directory_only_when_absent": true,
+      "socket_mode": "0600",
+      "peer_credentials": "linux_so_peercred",
+      "allowed_peer_uids": [
+        "bridge_effective_uid",
+        0
+      ],
+      "existing_path_check": "lstat_no_symlink_unix_socket_same_owner",
+      "active_instance_result": "keep_existing_socket_and_exit_1",
+      "stale_socket_result": "unlink_only_after_econnrefused_and_same_device_inode_type_owner"
+    },
+    "diagnostics": {
+      "destination": "standard_error_to_systemd_user_journal",
+      "contents": "processing_stage_and_error_type_only",
+      "forbidden_contents": [
+        "raw_json",
+        "notification_title",
+        "notification_body",
+        "network_identifiers"
+      ],
+      "separate_from_event_handler_persistent_records": true
+    },
+    "systemd_user_service": {
+      "unit_name": "deauth-wips-notification-bridge.service",
+      "type": "exec",
+      "wanted_by": "default.target",
+      "restart": "on-failure",
+      "restart_seconds": 1.0,
+      "timeout_stop_seconds": 3.0,
+      "start_limit_interval_seconds": 60.0,
+      "start_limit_burst": 5,
+      "runtime_directory": "deauth-wips",
+      "runtime_directory_mode": "0700",
+      "umask": "0077",
+      "standard_output": "journal",
+      "standard_error": "journal"
+    }
+  }
+}

@@ -20,7 +20,7 @@
 이번 도구는 `NormalizedEvent`나 `DetectionResult`를 직접 만들지 않는다. 익명화된 원시 Scapy 패킷만 제공하고, 이후 처리는 실제 서비스 코드를 그대로 통과한다.
 
 ```text
-예약된 원시 IEEE 802.11 프레임
+예약된 raw IEEE 802.11 프레임
               │
               ▼
        TestPacketSource

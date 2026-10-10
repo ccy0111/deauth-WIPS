@@ -34,9 +34,11 @@ def run(
 
 - `interface`는 monitor mode로 준비된 Linux 무선 인터페이스 이름이다.
 - `channel`은 해당 인터페이스에 설정된 Wi-Fi 채널이다.
-- `notification_user_id`는 Notification Bridge가 실행되는 단일 데스크톱 사용자 UID다.
+- `notification_user_id`는 Notification Bridge를 systemd user service로 실행하는 단일 데스크톱 사용자 UID다. Bootstrap이 Bridge를 시작하거나 Bridge에 UID를 실행 인자로 전달하는 값은 아니다.
 
-Bootstrap은 `notification_user_id`로 `NotificationClient`를 생성하고 완성된 클라이언트를 Event Handler에 주입한다. Event Handler는 사용자 ID나 Unix socket 경로를 직접 알지 않는다. 현재 제품은 한 컴퓨터에서 한 명의 데스크톱 사용자가 사용하는 환경을 전제로 하며, 활성 사용자 자동 탐색과 다중 사용자 알림은 후속 리팩터링 범위로 둔다.
+Bootstrap은 `notification_user_id`로 대상 경로 `/run/user/{uid}/deauth-wips/notification.sock`을 사용하는 `NotificationClient`를 생성하고 완성된 클라이언트를 Event Handler에 주입한다. Event Handler는 사용자 ID나 Unix socket 경로를 직접 알지 않는다. 설치 과정은 이 값이 Bridge 실행 사용자의 실제 UID와 일치하도록 구성한다. 현재 제품은 한 컴퓨터에서 한 명의 데스크톱 사용자가 사용하는 환경을 전제로 하며, 활성 사용자 자동 탐색과 다중 사용자 알림은 후속 리팩터링 범위로 둔다.
+
+Bridge는 `wipsd` 프로세스와 별개의 user service다. Bootstrap은 Bridge를 시작·종료·감시하지 않으며 Bridge 부재나 알림 전송 실패를 데몬 종료 사유로 바꾸지 않는다.
 
 `cmd/wipsd`는 실행환경 설정에서 세 인자를 확보해 `run()`을 호출하고 반환된 exit code를 운영체제에 전달한다.
 

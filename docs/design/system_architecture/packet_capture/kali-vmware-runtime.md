@@ -6,7 +6,7 @@ macOS에서 코드를 작성하고 VMware 공유 폴더로 Kali Linux에 전달�
 
 현재 [공용 데이터 모델](../../../../src/contracts/README.md), [기존 패킷 모니터](../../../../libs/wifi_monitor.py), [서비스용 Packet Capture](../../../../src/packet_capture/README.md)와 테스트 소비자가 있는 실행 진입점 `tools/packet_capture_validator/validate.py`를 구현했다. [테스트 안내](../../../../tools/packet_capture_validator/README.md)를 따라 합성 PCAP부터 Kali 수신·백그라운드 실행까지 확인할 수 있다.
 
-전체 계층을 연결하는 Bootstrap과 제품용 `wipsd.service`는 아직 미구현이다. 아래 제품 서비스 정책은 설계안이며, 실제 Kali 장비 검증 결과는 별도로 확인해야 한다.
+전체 계층을 연결하는 Bootstrap과 `cmd/wipsd` 진입점은 구현되어 있다. 제품용 `wipsd.service` 설치 구성과 아래 운영 정책은 실제 Kali 장비에서 별도로 검증해야 한다. Notification Bridge는 `wipsd`와 독립된 사용자 세션 프로그램이며 [별도 기능 명세](../notification_bridge/notification_bridge.md)를 따른다.
 
 기능과 데이터 전달 계약은 [Packet Capture 명세](packet_capture.md), [상호작용 스키마](interaction-schema.json), [전체 아키텍처](../summary.md)를 따른다.
 
@@ -166,7 +166,7 @@ macOS 가상환경과 바이너리를 복사해 재사용하지 않고 Kali에�
 | 대상 프레임 | Detector 담당과 합의해 확정. Deauth만 남기면 정상 Window와 평가 조건도 달라지므로 기존 모니터 필터를 그대로 채택하지 않음 |
 | 큐 용량·넣기 대기 시간 | 단독 테스트 기본값 1024건·0.25초. `--queue-size`, `--put-timeout`으로 조정하고 실제 부하에서 검증 |
 
-현재 단독 테스트에서는 `--iface`, `--channel`, `--bssid`, `--frames` 등의 CLI 옵션으로 지정한다. `--channel`은 현재 채널을 검증하며 채널을 변경하지 않는다. 제품용 `config/` 파일 형식은 아직 확정하지 않았다. Window 크기와 공격 임계값은 Detector·Event Handler가 관리한다.
+현재 단독 테스트에서는 `--iface`, `--channel`, `--bssid`, `--frames` 등의 CLI 옵션으로 지정한다. `--channel`은 현재 채널을 검증하며 채널을 변경하지 않는다. 제품용 `wipsd`는 `/etc/deauth-wips/wipsd.toml`에서 인터페이스, 채널과 단일 알림 대상 사용자 UID를 읽는다. Window 크기와 공격 임계값은 Detector·Event Handler가 관리한다.
 
 ### 지속 실행과 종료
 
@@ -207,7 +207,20 @@ sudo journalctl -u wipsd.service -f
 
 정지는 `sudo systemctl stop wipsd.service`를 사용한다. 부팅 자동 시작 검증 단계에서는 `sudo systemctl enable wipsd.service`를 사용한다. Kali 서비스 활성화는 macOS에서 VM을 자동으로 켜는 것까지 포함하지 않는다.
 
-Notification Bridge는 Linux 사용자 세션에서 실행된다. 로그인 전에도 캡처·기록이 가능하도록 구성하되, 알림 대상 세션 지정과 미로그인 시 알림 전달 정책은 Event Handler 담당과 정한다.
+### Notification Bridge 사용자 서비스
+
+Notification Bridge는 `wipsd`와 별개의 `deauth-wips-notification-bridge.service` systemd user service로 로그인 세션에서 실행한다. Bridge는 실행 사용자의 UID와 session bus만 사용하며 UID를 인자로 받지 않는다. 설치 시 `/etc/deauth-wips/wipsd.toml`의 `notification.user_id`를 해당 사용자의 `id -u`와 일치시킨다.
+
+Bridge는 `wipsd`를 시작·종료하거나 상태를 감시하지 않고, `wipsd`도 Bridge를 시작·종료하지 않는다. 사용자가 로그인하지 않았거나 Bridge·D-Bus가 사용할 수 없으면 Event Handler의 공격·실패 기록은 계속 유지되지만 해당 실시간 알림은 폐기되며 나중에 재생하지 않는다. Bridge의 진단은 user journal에서 확인한다.
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now deauth-wips-notification-bridge.service
+systemctl --user status deauth-wips-notification-bridge.service
+journalctl --user -u deauth-wips-notification-bridge.service -f
+```
+
+Bridge unit의 설치 경로와 `ExecStart`는 [`config` 템플릿](../../../../config/deauth-wips-notification-bridge.service)을 따른다. socket 권한, timeout, 재시작과 종료 계약은 [Notification Bridge 기능 명세](../notification_bridge/notification_bridge.md)를 단일 원본으로 사용한다.
 
 ## 7. 구현 후 검증 기준
 
@@ -237,4 +250,5 @@ Notification Bridge는 Linux 사용자 세션에서 실행된다. 로그인 전�
 - 재부팅·재연결 후 `rtl8xxxu`와 `mon0`의 모드·채널 준비 동작
 - 공유 폴더의 실제 경로와 대상 AP의 채널
 - 대상 프레임 범위, 큐 상한과 대기 시간
-- Bootstrap 실행 명령, 서비스 배치 경로·권한, 알림 대상 세션
+- `wipsd.service` 배치 경로·권한과 장치 준비 절차
+- 설치한 `notification_user_id`와 Bridge user service 실행 UID의 일치 여부

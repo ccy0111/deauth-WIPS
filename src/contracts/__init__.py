@@ -5,6 +5,10 @@ from .component_failure import ComponentFailure, FailureSource
 from .detection_result import DetectionEvidence, DetectionResult, DetectionState
 from .normalized_event import NormalizedEvent
 from .notification_event import NotificationEvent
+from .notification_json import (
+    decode_notification_event,
+    encode_notification_event,
+)
 from .params import (
     ATTACK_COUNT_THRESHOLD,
     ATTACK_COUNT_WINDOW_SECONDS,
@@ -26,6 +30,7 @@ from .record_json import (
 from .record_paths import ATTACK_RECORD_DIRECTORY, FAILURE_RECORD_DIRECTORY
 from .shared_values import (
     MISSING_GROUP_KEY,
+    NOTIFICATION_MAX_MESSAGE_SIZE_BYTES,
     WIPSD_SYSTEMD_UNIT,
     notification_socket_path,
 )
@@ -41,6 +46,7 @@ __all__ = [
     "DEAUTH_COUNT_THRESHOLD",
     "FAILURE_RECORD_DIRECTORY",
     "MISSING_GROUP_KEY",
+    "NOTIFICATION_MAX_MESSAGE_SIZE_BYTES",
     "WIPSD_SYSTEMD_UNIT",
     "AttackRecord",
     "ComponentFailure",
@@ -55,7 +61,9 @@ __all__ = [
     "WINDOW_STRIDE",
     "decode_attack_record",
     "decode_component_failure",
+    "decode_notification_event",
     "encode_attack_record",
     "encode_component_failure",
+    "encode_notification_event",
     "notification_socket_path",
 ]

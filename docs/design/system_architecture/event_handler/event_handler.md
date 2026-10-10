@@ -16,7 +16,11 @@ Event Handler는 Detector의 판정 결과와 계층의 실패를 수용해 로�
 - Notification Bridge에 전달하는 `NotificationEvent`
 - 실패 처리 이후의 `wipsd` 프로세스 종료
 
-Notification Bridge와의 Unix socket 위치는 사용자 세션 식별자를 기준으로 `notification_socket_path()`가 계산한다.
+Notification Bridge와의 Unix socket 위치는 Bootstrap이 주입한 단일 `notification_user_id`를 기준으로 `notification_socket_path()`가 계산한다. Event Handler는 사용자 UID나 socket 경로를 직접 선택하지 않고 주입된 `NotificationClient`를 사용한다.
+
+Event Handler는 사용자 D-Bus session bus에 직접 접속하지 않는다. `NotificationClient`는 compact JSON 뒤에 LF를 붙여 최대 65,536 bytes를 Unix stream socket 연결 한 번으로 보내고 연결을 닫으며, Bridge의 응답을 기다리지 않는다. Notification Bridge가 별도 사용자 프로세스에서 입력을 검증하고 [Freedesktop 알림 호출](../notification_bridge/notification_bridge.md)로 변환한다.
+
+알림 전송의 연결과 쓰기는 최대 1초만 기다리는 최선 노력 방식이다. Bridge 부재나 전송 실패는 공격·실패 기록을 취소하거나 `wipsd` 감시를 중단시키지 않으며, 전달에 실패한 알림은 Event Handler가 저장하거나 재전송하지 않는다. Bridge의 D-Bus, user journal과 생명주기는 Event Handler의 책임에 포함되지 않는다.
 
 ## 공격 확정과 알림
 

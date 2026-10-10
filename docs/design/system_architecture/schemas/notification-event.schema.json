@@ -1,4 +1,6 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deauth-wips.local/schemas/notification-event.schema.json",
   "title": "NotificationEvent",
   "description": "Event Handler가 Notification Bridge에 전달하는 Linux 데스크톱 알림 내용이다.",
   "type": "object",
@@ -18,5 +20,15 @@
       "minLength": 1,
       "description": "사용자에게 전달하는 짧은 안내 본문이다. 공격 알림은 '안전을 위해 네트워크 연결을 중단하세요'처럼 표현한다."
     }
+  },
+  "x-wire-protocol": {
+    "transport": "unix_stream_socket",
+    "serialization": "compact_json",
+    "encoding": "utf-8",
+    "framing": "one_utf8_json_object_followed_by_one_lf_then_eof_per_connection",
+    "maximum_message_size_bytes_including_lf": 65536,
+    "maximum_read_bytes_for_oversize_detection": 65537,
+    "sender_closes_after_send": true,
+    "response": "none"
   }
 }

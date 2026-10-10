@@ -2,20 +2,20 @@
 
 ## 목적과 범위
 
-이 문서는 Bootstrap이 조립한 `Packet Capture → Detector → Event Handler` 파이프라인을 하나의 실행 프로그램으로 검증하기 위한 입력·출력 관계를 정의한다. 테스트 대상은 실제 `wipsd`와 동일한 조립 경로이며 Desktop App, systemd의 재시작 정책과 실제 데스크톱 알림 표시는 범위에서 제외한다.
+이 문서는 Bootstrap이 조립한 `Packet Capture → Detector → Event Handler` 파이프라인을 하나의 실행 프로그램으로 검증하기 위한 입력·출력 관계를 정의한다. 테스트 대상은 실제 `wipsd`와 동일한 조립 경로이며 Desktop App, Notification Bridge 내부 동작, systemd의 재시작 정책과 실제 데스크톱 알림 표시는 범위에서 제외한다.
 
 테스트는 내부 큐, `NormalizedEvent`, `DetectionResult`나 계층별 상태를 직접 관찰하지 않는다. 원시 IEEE 802.11 패킷과 경과 시간, 종료 또는 입력 장치 실패를 제공하고 다음 결과만 관찰한다.
 
 - 공격 기록 디렉터리에 게시된 `AttackRecord` JSON
 - 실패 기록 디렉터리에 게시된 `ComponentFailure` JSON
-- Notification Bridge 경계로 전달된 `NotificationEvent`
+- Notification Bridge socket 경계로 전송된 `NotificationEvent` wire message
 - `wipsd` 프로세스의 생존 여부와 exit code
 
 ## 테스트 환경과 판정 원칙
 
 - 각 독립 시나리오는 새 `wipsd` 프로세스와 새 캡처 세션에서 시작한다. 시나리오 사이에 큐, 상태와 파일을 재사용하지 않는다.
 - 프레임은 소유 장비의 격리망이나 가상 무선 환경에서 입력한다. 결정적 재현을 위해 테스트 패킷 소스를 사용할 수 있지만 원시 패킷 스트림 경계에만 연결하고 Packet Capture의 필터링과 정규화를 우회하지 않는다. 실제 제3자 네트워크로 Deauthentication 프레임을 송신하지 않는다.
-- 공격 및 실패 기록 위치는 시나리오별 격리 파일 시스템으로 제공하고, Notification Bridge 경계에는 수신 순서와 내용을 기록하는 테스트 수신기를 둔다.
+- 공격 및 실패 기록 위치는 시나리오별 격리 파일 시스템으로 제공하고, Notification Bridge 경계에는 `JSON + LF + EOF`, 65,536 bytes 상한과 수신 순서를 기록하는 테스트 수신기를 둔다. 실제 Bridge와 D-Bus 변환은 [Bridge 검증 명세](../notification_bridge/testing.md)에서 별도로 확인한다.
 - 패킷 입력이 끝난 뒤 마지막 관련 Window가 완료될 때까지 공용 단조 시계를 진행시킨다. Window는 종료 시각과 같은 순간이 아니라 종료 시각을 지난 뒤 확정된다.
 - 정상 탐지 시나리오에서 `wipsd`는 계속 실행되어야 한다. 시나리오 종료는 `SIGTERM`으로 요청하며 성공 exit code `0`과 워커 및 캡처 자원의 정리를 확인한다.
 - 파일 이름, 캡처 세션 식별자의 구체적인 값, UTC 시각의 구체적인 값은 고정하지 않는다. 레코드 개수, 스키마, 입력과의 대응 관계 및 관찰 순서를 판정한다.

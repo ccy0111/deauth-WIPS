@@ -55,26 +55,20 @@
         "process_boundary": "cross_process",
         "mechanism": "unix_domain_socket_api",
         "address_template": "/run/user/{user_id}/deauth-wips/notification.sock",
-        "exchange_pattern": "asynchronous_one_way"
+        "exchange_pattern": "bounded_blocking_send_no_response"
       },
       "payload_schema": "../schemas/notification-event.schema.json",
       "payload_binding": {
-        "queue_ordering": "fifo",
-        "bridge_delivery": "sequential",
-        "desktop_notification_call": {
-          "service": "org.freedesktop.Notifications",
-          "method": "Notify",
-          "app_name": "Deauth WIPS",
-          "replaces_id": 0,
-          "app_icon": "",
-          "summary_from": "title",
-          "body_from": "body",
-          "actions": [],
-          "hints": {},
-          "expire_timeout": -1
-        }
+        "encoder": "contracts.encode_notification_event",
+        "framing": "one_utf8_json_object_followed_by_one_lf_then_eof_per_connection",
+        "sender_closes_after_send": true,
+        "maximum_message_size_bytes": 65536,
+        "connect_and_send_timeout_seconds": 1.0,
+        "response": "none",
+        "delivery_order": "event_handler_processing_order"
       },
-      "description": "비동기 알림 이벤트 상호작용이다. 별도의 공격 사건 판단 과정에서 사용자 알림이 생성되거나 ComponentFailure를 수용해 감시 기능이 중단되었을 때 발생한다. Event Handler는 생성된 알림을 FIFO 순서로 전달하고, Notification Bridge는 수신 순서대로 Linux 데스크톱 알림 서비스를 호출한다. 공격 판정 결합과 반복 알림 처리는 이 상호작용의 범위에 포함되지 않는다."
+      "consumer_interaction_ref": "../notification_bridge/interaction-schema.json",
+      "description": "Event Handler는 생성한 알림을 처리 순서대로 대상 사용자 UID의 socket에 최선 노력 방식으로 전송한다. 전송 실패 이벤트를 저장하거나 재시도하지 않으며 공격·실패 기록과 wipsd 감시는 계속한다. D-Bus 변환과 Bridge 생명주기는 소비자 명세의 책임이다."
     }
   ],
   "consumes": [

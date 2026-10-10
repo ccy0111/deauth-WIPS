@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-import json
 import socket
 
 from contracts import (
+    NOTIFICATION_MAX_MESSAGE_SIZE_BYTES,
     NotificationEvent,
+    encode_notification_event,
     notification_socket_path,
 )
 
@@ -26,7 +27,7 @@ class NotificationClient:
         user_id: int,
         *,
         timeout: float = 1.0,
-        maximum_message_size: int = 65536,
+        maximum_message_size: int = NOTIFICATION_MAX_MESSAGE_SIZE_BYTES,
     ) -> None:
         if (
             isinstance(user_id, bool)
@@ -64,15 +65,7 @@ class NotificationClient:
                 "event must be a NotificationEvent"
             )
 
-        payload = json.dumps(
-            {
-                "title": event.title,
-                "body": event.body,
-            },
-            ensure_ascii=False,
-            separators=(",", ":"),
-        )
-
+        payload = encode_notification_event(event)
         encoded_payload = (payload + "\n").encode("utf-8")
 
         if len(encoded_payload) > self.maximum_message_size:
