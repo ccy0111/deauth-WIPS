@@ -1,0 +1,29 @@
+[Unit]
+Description=Deauth WIPS Monitoring Daemon
+After=network.target
+StartLimitIntervalSec=60s
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=root
+Group=root
+WorkingDirectory=/opt/deauth-wips
+ExecStart=/usr/bin/python3 /opt/deauth-wips/cmd/wipsd --config /etc/deauth-wips/wipsd.toml
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=10s
+StateDirectory=deauth-wips
+StateDirectoryMode=0755
+LogsDirectory=deauth-wips
+LogsDirectoryMode=0700
+UMask=0022
+CapabilityBoundingSet=CAP_NET_RAW CAP_DAC_OVERRIDE
+AmbientCapabilities=CAP_NET_RAW CAP_DAC_OVERRIDE
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=wipsd
+
+[Install]
+WantedBy=multi-user.target

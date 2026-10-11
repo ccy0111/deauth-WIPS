@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Narrow privileged helper used by the Desktop App through pkexec."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src"
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
+
+from bootstrap import DEFAULT_SETTINGS_PATH, SettingsError, load_settings
+
+
+SYSTEMCTL = "/usr/bin/systemctl"
+UNIT = "wipsd.service"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Manage the Deauth WIPS daemon")
+    parser.add_argument("action", choices=("enable-and-start",))
+    arguments = parser.parse_args(argv)
+
+    if os.geteuid() != 0:
+        print("wipsctl: this command must run as root through pkexec", file=sys.stderr)
+        return 1
+
+    try:
+        settings = load_settings(DEFAULT_SETTINGS_PATH)
+    except SettingsError as error:
+        print(f"wipsctl: invalid configuration: {error}", file=sys.stderr)
+        return 1
+    if settings.interface == "CHANGE_ME":
+        print(
+            "wipsctl: configure /etc/deauth-wips/wipsd.toml before starting",
+            file=sys.stderr,
+        )
+        return 1
+
+    if arguments.action == "enable-and-start":
+        try:
+            result = subprocess.run(
+                [SYSTEMCTL, "enable", "--now", UNIT],
+                check=False,
+                text=True,
+                capture_output=True,
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            print(f"wipsctl: could not invoke systemctl: {error}", file=sys.stderr)
+            return 1
+        if result.returncode:
+            detail = (result.stderr or result.stdout).strip()
+            print(f"wipsctl: {detail or 'systemctl failed'}", file=sys.stderr)
+        return result.returncode
+
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

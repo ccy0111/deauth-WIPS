@@ -17,8 +17,23 @@ Deauth WIDS는 Wi-Fi 연결을 강제로 끊는 **Deauthentication 공격**을 �
 
 #### ✔️ Front-End
 
-사용자용 Desktop App은 현재 설계 단계이며, 프론트엔드 기술 스택은 아직 확정되지 않았습니다.
+사용자용 Desktop App은 Python 표준 GUI인 Tkinter로 구현합니다.
+
+## 📦 설치
+
+릴리스의 `.deb`를 Kali Linux에서 설치한 뒤 monitor-mode interface와 채널을 설정합니다.
+
+```bash
+sudo apt install ./deauth-wips_0.1.0_all.deb
+sudo deauth-wips-configure --interface wlan0mon --channel 6
+```
+
+설정 후 앱 메뉴의 **Deauth WIPS**에서 감시를 시작합니다. 패키지 생성 및 운영 경로는 [배포 문서](docs/deployment/README.md)를 따릅니다.
 
 ---
 
 ## 👥 참여자
+
+## 📄 라이선스
+
+이 프로젝트는 **GNU General Public License v2.0 only** (`GPL-2.0-only`)로 배포한다. 자세한 조건은 [LICENSE](LICENSE)를 확인한다. 프로젝트가 사용하는 제3자 구성 요소에는 각 구성 요소의 라이선스가 별도로 적용된다.

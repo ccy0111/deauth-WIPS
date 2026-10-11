@@ -1,0 +1,25 @@
+deauth-wips for Kali Linux
+==========================
+
+The system daemon is intentionally not enabled during package installation.
+Prepare a monitor-mode Wi-Fi interface, then create the machine-specific
+configuration. When invoked through sudo, the login user's UID is inferred:
+
+  sudo deauth-wips-configure --interface wlan0mon --channel 6
+
+Start monitoring from the Deauth WIPS desktop application or run:
+
+  sudo systemctl enable --now wipsd.service
+
+The notification bridge is enabled for user sessions and the installer asks
+active user managers to start it. If a session could not be reached, run:
+
+  systemctl --user start deauth-wips-notification-bridge.service
+
+Diagnostics:
+
+  journalctl -u wipsd.service
+  journalctl --user -u deauth-wips-notification-bridge.service
+
+Removing the package preserves configuration and records. Purging the package
+also removes /var/lib/deauth-wips and /var/log/deauth-wips.

@@ -180,7 +180,7 @@ macOS 가상환경과 바이너리를 복사해 재사용하지 않고 Kali에�
 
 ## 6. systemd 백그라운드 실행
 
-초기 운영안을 다음과 같이 제안한다. unit과 실행 명령은 Bootstrap 구현 후 확정한다.
+제품용 [`wipsd.service`](../../../../config/wipsd.service) 템플릿은 다음 정책으로 `cmd/wipsd`를 실행한다. 패키지는 이 파일을 `/usr/lib/systemd/system/wipsd.service`에 설치한다.
 
 | 항목 | 정책 |
 |---|---|
@@ -188,15 +188,15 @@ macOS 가상환경과 바이너리를 복사해 재사용하지 않고 Kali에�
 | 실행 형태 | `Type=exec`. systemd가 전면에서 실행되는 하나의 프로세스를 관리 |
 | 시작 준비 | USB 인식, monitor mode, 고정 채널과 캡처 권한을 확인 |
 | 실패 종료 | Event Handler의 실패 처리 후 0이 아닌 코드로 종료. `Restart=on-failure`로 재시도 |
-| 재시도 제한 | 초기안: `RestartSec=5s`, `StartLimitIntervalSec=60s`, `StartLimitBurst=3`. 한도 도달 후 원인을 해결하고 수동 재개 |
+| 재시도 제한 | `RestartSec=5s`, `StartLimitIntervalSec=60s`, `StartLimitBurst=3`. 한도 도달 후 원인을 해결하고 수동 재개 |
 | 정상 종료 | 종료 코드 0. `systemctl stop`으로 정지한 경우에도 자동 재시작하지 않음 |
 | 로그 | 표준 출력·오류는 journal로 전달. 공격·실패 JSON은 기존 Event Handler 명세대로 기록 |
-| 실행 권한 | 전용 사용자와 캡처에 필요한 Linux capability를 검증해 결정. 모드 변경은 시작 준비 단계에서 수행 |
+| 실행 권한 | 최초 릴리스는 root UID로 실행하되 capability bounding set과 ambient capability를 raw capture용 `CAP_NET_RAW`와 사용자 Bridge socket 접근용 `CAP_DAC_OVERRIDE`로 제한. 인터페이스 모드와 채널 변경은 서비스 밖의 시작 준비 단계에서 수행 |
 | 자동 시작 | 수동 실행을 검증한 뒤 장치 준비 절차와 함께 Kali 부팅 시 활성화 |
 
 종료와 재시작은 [systemd.service 공식 명세](https://github.com/systemd/systemd/blob/main/man/systemd.service.xml), 시작 횟수 제한은 [systemd.unit 공식 명세](https://github.com/systemd/systemd/blob/main/man/systemd.unit.xml)를 따른다. 종료 대기 시간도 유한하게 설정하고 스레드가 그 안에 종료되는지 검증한다.
 
-**다음 명령은 unit과 구현을 배치한 이후에 사용한다. 현재 저장소만으로 서비스를 시작할 수는 없다.**
+**다음 명령은 패키지가 unit과 프로그램 본체를 설치하고 `/etc/deauth-wips/wipsd.toml`을 실제 장치에 맞게 설정한 이후에 사용한다. 저장소의 템플릿 파일은 설치·활성화를 자동으로 수행하지 않는다.**
 
 ```bash
 sudo systemctl daemon-reload

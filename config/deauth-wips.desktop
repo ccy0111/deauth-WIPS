@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Deauth WIPS
+Comment=Monitor deauthentication attacks
+Comment[ko]=Deauthentication 공격 감시
+Exec=/usr/bin/python3 /opt/deauth-wips/cmd/desk-app
+Icon=deauth-wips
+Terminal=false
+Categories=System;Security;
+StartupNotify=true

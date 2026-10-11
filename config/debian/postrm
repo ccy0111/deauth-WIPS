@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+
+unit=deauth-wips-notification-bridge.service
+
+if [ "$1" = "purge" ] && [ -z "${DPKG_ROOT:-}" ] && [ -x /usr/bin/deb-systemd-helper ]; then
+    deb-systemd-helper --user purge "$unit" >/dev/null || true
+fi
+
+if [ -z "${DPKG_ROOT:-}" ] && [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+    deb-systemd-invoke --user --no-dbus daemon-reload >/dev/null || true
+fi
+
+if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+
+if [ "$1" = "purge" ]; then
+    rm -rf /var/lib/deauth-wips /var/log/deauth-wips
+fi
+
+exit 0

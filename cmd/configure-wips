@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Create the installation-specific wipsd configuration."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+
+SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src"
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
+
+from bootstrap import DEFAULT_SETTINGS_PATH, SettingsError, load_settings
+
+
+_INTERFACE_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,15}$")
+
+
+def _default_user_id() -> int | None:
+    sudo_uid = os.environ.get("SUDO_UID")
+    if sudo_uid is not None and sudo_uid.isdecimal():
+        return int(sudo_uid)
+    if os.geteuid() != 0:
+        return os.getuid()
+    return None
+
+
+def _render(interface: str, channel: int, user_id: int) -> str:
+    return (
+        "[packet_capture]\n"
+        f"interface = {json.dumps(interface)}\n"
+        f"channel = {channel}\n\n"
+        "[notification]\n"
+        f"user_id = {user_id}\n"
+    )
+
+
+def write_settings(path: Path, *, interface: str, channel: int, user_id: int) -> None:
+    if not _INTERFACE_PATTERN.fullmatch(interface) or interface == "CHANGE_ME":
+        raise ValueError("interface must be a Linux interface name")
+    if channel < 1:
+        raise ValueError("channel must be greater than zero")
+    if user_id < 0:
+        raise ValueError("user ID cannot be negative")
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(prefix=".wipsd.", dir=path.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(_render(interface, channel, user_id))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temporary, 0o644)
+        load_settings(temporary)
+        temporary.replace(path)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Configure Deauth WIPS")
+    parser.add_argument("--interface", required=True, help="monitor-mode interface")
+    parser.add_argument("--channel", required=True, type=int, help="fixed Wi-Fi channel")
+    parser.add_argument("--user-id", type=int, default=_default_user_id())
+    parser.add_argument("--output", type=Path, default=DEFAULT_SETTINGS_PATH)
+    arguments = parser.parse_args(argv)
+
+    if os.geteuid() != 0 and arguments.output == DEFAULT_SETTINGS_PATH:
+        print("configure-wips: run with sudo to write the system configuration", file=sys.stderr)
+        return 1
+    if arguments.user_id is None:
+        print("configure-wips: --user-id is required when no login user can be inferred", file=sys.stderr)
+        return 1
+
+    try:
+        write_settings(
+            arguments.output,
+            interface=arguments.interface,
+            channel=arguments.channel,
+            user_id=arguments.user_id,
+        )
+    except (OSError, ValueError, SettingsError) as error:
+        print(f"configure-wips: {error}", file=sys.stderr)
+        return 1
+
+    print(f"Wrote {arguments.output}")
+    print("Start monitoring from the Desktop App or with: sudo systemctl enable --now wipsd.service")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

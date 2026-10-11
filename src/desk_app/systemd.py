@@ -15,8 +15,18 @@ class ServiceStatus:
 
 
 class SystemdService:
-    def __init__(self, unit: str = WIPSD_SYSTEMD_UNIT) -> None:
+    def __init__(
+        self,
+        unit: str = WIPSD_SYSTEMD_UNIT,
+        *,
+        systemctl: str = "/usr/bin/systemctl",
+        pkexec: str = "/usr/bin/pkexec",
+        helper: str = "/opt/deauth-wips/cmd/wipsctl",
+    ) -> None:
         self._unit = unit
+        self._systemctl = systemctl
+        self._pkexec = pkexec
+        self._helper = helper
 
     def status(self) -> ServiceStatus:
         active = self._query("is-active") == "active"
@@ -25,7 +35,7 @@ class SystemdService:
 
     def enable_and_start(self) -> ServiceStatus:
         result = subprocess.run(
-            ["systemctl", "enable", "--now", self._unit],
+            [self._pkexec, self._helper, "enable-and-start"],
             check=False,
             capture_output=True,
             text=True,
@@ -38,7 +48,7 @@ class SystemdService:
 
     def _query(self, operation: str) -> str:
         result = subprocess.run(
-            ["systemctl", operation, self._unit],
+            [self._systemctl, operation, self._unit],
             check=False,
             capture_output=True,
             text=True,

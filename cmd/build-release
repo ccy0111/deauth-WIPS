@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Build versioned Deauth WIPS release artifacts."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import sys
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+SOURCE_ROOT = REPOSITORY_ROOT / "src"
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
+
+from release_builder import BuildError, build_release
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Build the Deauth WIPS Debian release")
+    parser.add_argument("--output", type=Path, default=REPOSITORY_ROOT / "release")
+    parser.add_argument("--stage-only", action="store_true", help="assemble without dpkg-deb")
+    parser.add_argument("--allow-dirty", action="store_true", help="allow uncommitted sources")
+    parser.add_argument("--force", action="store_true", help="replace this version's output")
+    parser.add_argument("--source-date-epoch", type=int)
+    arguments = parser.parse_args(argv)
+
+    try:
+        result = build_release(
+            REPOSITORY_ROOT,
+            output_root=arguments.output,
+            stage_only=arguments.stage_only,
+            allow_dirty=arguments.allow_dirty,
+            force=arguments.force,
+            source_date_epoch=arguments.source_date_epoch,
+        )
+    except (BuildError, OSError) as error:
+        print(f"build-release: {error}", file=sys.stderr)
+        return 1
+
+    print(f"Built Deauth WIPS {result.version} in {result.output_directory}")
+    for artifact in result.artifacts:
+        print(artifact)
+    if result.staging_directory is not None:
+        print(f"Staged package root: {result.staging_directory}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

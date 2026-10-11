@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+  "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>deauth-WIPS contributors</vendor>
+  <vendor_url>https://github.com/ccy0111/deauth-WIPS</vendor_url>
+
+  <action id="io.github.ccy0111.deauth-wips.manage">
+    <description>Manage the Deauth WIPS monitoring service</description>
+    <description xml:lang="ko">Deauth WIPS 감시 서비스 관리</description>
+    <message>Authentication is required to start Deauth WIPS monitoring</message>
+    <message xml:lang="ko">Deauth WIPS 감시를 시작하려면 인증이 필요합니다</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/deauth-wips/cmd/wipsctl</annotate>
+  </action>
+</policyconfig>

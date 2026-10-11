@@ -1,0 +1,25 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: deauth-WIPS
+Source: https://github.com/ccy0111/deauth-WIPS
+Comment: Runtime dependencies are not bundled in this package. Their Debian
+ packages install their own copyright and license notices under
+ /usr/share/doc/<package>/copyright.
+
+Files: *
+Copyright: 2026 deauth-WIPS contributors
+License: GPL-2
+ This program is free software; you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation; version 2 only.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ GNU General Public License for more details.
+ .
+ The complete license text is installed as
+ /usr/share/doc/deauth-wips/LICENSE.
+
+Files: config/debian/*
+Copyright: 2026 deauth-WIPS contributors
+License: GPL-2

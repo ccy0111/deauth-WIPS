@@ -1,5 +1,5 @@
 [packet_capture]
-interface = "mon0"
+interface = "CHANGE_ME"
 channel = 1
 
 [notification]
