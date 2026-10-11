@@ -79,3 +79,42 @@ NB-D01, NB-D03, NB-D04와 NB-D05는 fake 알림 서비스의 `success`, `delay`/
 - 잘못된 입력, D-Bus 연결 실패, `Notify` 실패와 복구 불가능한 내부 오류에서는 처리 단계와 오류 종류를 표준 오류에 남긴다.
 - 진단 출력에는 원본 JSON, `NotificationEvent.title`, `NotificationEvent.body` 또는 네트워크 식별자를 포함하지 않는다.
 - Bridge는 진단 과정에서 `AttackRecord`나 `ComponentFailure` 파일을 생성하지 않는다. 해당 영속 기록은 Event Handler의 책임이다.
+
+## Kali Linux 블랙박스 검증 결과
+
+Kali 2026.3, Python 3.14.7, dbus-next 0.2.3, dbus-daemon 1.16.2 환경에서 수행한 결과다. `BLOCKED`는 구현 실패가 아니라 별도 UID, root 자격 증명 또는 전용 systemd user session을 확보하지 못해 해당 조건을 실행하지 못한 상태를 뜻한다.
+
+| Case | Status | Evidence |
+|---|---|---|
+| NB-W01 | PASS | One exact title/body delivery after EOF. |
+| NB-W02 | PASS | Three fragments combined; no delivery before EOF. |
+| NB-W03 | PASS | Five connections delivered in order. |
+| NB-W04 | PASS | Exactly 65,536 bytes accepted. |
+| NB-W05 | PASS | 65,537 bytes rejected; next event accepted. |
+| NB-W06 | PASS | Incomplete input closed after 1.003s; recovery succeeded. |
+| NB-W07 | PASS | Seven invalid-input variants rejected; recovery succeeded. |
+| NB-W08 | PASS | Trailing data, second JSON, and extra LF rejected. |
+| NB-W09 | PASS | JSON+LF without EOF discarded after 1.002s. |
+| NB-W10 | PASS | Byte 65,537 triggered rejection without waiting for EOF. |
+| NB-D01 | PASS | Bus monitor verified headers/signature; fake verified all eight arguments. |
+| NB-D02 | PASS | Authentication stalled for 2.009s; next event opened a fresh connection. |
+| NB-D03 | PASS | Delayed reply and D-Bus error isolated; runtime survived. |
+| NB-D04 | PASS | Delivery recovered after delay/error; no old event replayed. |
+| NB-D05 | PASS | Disconnect isolated; delivery recovered after fake-service restart. |
+| NB-D06 | PASS | Python I/O audit observed no subprocess, file writes, alternate bus, or retry. |
+| NB-S01 | BLOCKED | Same UID passed; UID 0 unavailable. |
+| NB-S02 | BLOCKED | Another UID unavailable; credentials were not mocked. |
+| NB-S03 | PASS | Directory/socket permissions were 0700/0600 with correct owner. |
+| NB-S04 | PASS | Active socket preserved; second runtime exited 1. |
+| NB-S05 | PASS | Stale owned socket replaced; valid event delivered. |
+| NB-S06 | BLOCKED | Symlink/file checks passed; other-owner and controlled identity-race checks unavailable. |
+| NB-S07 | BLOCKED | Symlink/file/0755 checks passed; other-owner check unavailable. |
+| NB-S08 | PASS | Missing directory created as 0700; delivery succeeded. |
+| NB-L01 | PASS | SIGINT/SIGTERM exited 0 and removed socket within 0.033s. |
+| NB-L02 | PASS | Shutdown during read/real delayed D-Bus call completed within 0.017s. |
+| NB-L03 | PASS | Repeated signals exited 0 and removed socket. |
+| NB-L04 | PASS | Real bind failure produced diagnostic, exit 1, and no socket. |
+| NB-L05 | BLOCKED | Dedicated systemd test-user session unavailable. |
+| NB-L06 | BLOCKED | Dedicated test-user service unavailable. |
+
+핵심 wire protocol, D-Bus 변환·오류 격리·복구와 직접 실행 프로세스의 종료 계약에서는 실패가 없었다. 권한 경계와 systemd user service의 보류 항목은 전용 테스트 사용자 환경에서 추가 검증해야 한다.
