@@ -62,7 +62,7 @@ Kali Linux의 깨끗한 Git 작업 트리에서 다음 명령을 실행한다.
 python3 cmd/build-release
 ```
 
-빌더는 `VERSION`을 읽고 `release/<version>/`에 `.deb`, 동일 버전의 대응 소스 압축 파일, `RELEASE_NOTES.md`와 `SHA256SUMS`를 생성한다. Debian 패키지에는 런타임 코드만 포함하며 의존성은 apt가 `python3-scapy`, `python3-dbus-next`, `python3-tk`, `iw`, `policykit-1`, `systemd`, `dbus-user-session`과 `init-system-helpers`로 해결한다.
+빌더는 `VERSION`을 읽고 `release/<version>/`에 `.deb`, 동일 버전의 대응 소스 압축 파일, `RELEASE_NOTES.md`와 `SHA256SUMS`를 생성한다. Debian 패키지에는 런타임 코드만 포함하며 의존성은 apt가 `python3-scapy`, `python3-dbus-next`, `python3-tk`, `iw`, `pkexec`, `systemd`, `dbus-user-session`과 `init-system-helpers`로 해결한다.
 
 macOS에서는 `.deb`를 생성하지 않고 다음 명령으로 동일한 package root 조립까지만 검사할 수 있다.
 
