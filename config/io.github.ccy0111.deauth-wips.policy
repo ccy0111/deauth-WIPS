@@ -9,8 +9,8 @@
   <action id="io.github.ccy0111.deauth-wips.manage">
     <description>Manage the Deauth WIPS monitoring service</description>
     <description xml:lang="ko">Deauth WIPS 감시 서비스 관리</description>
-    <message>Authentication is required to start Deauth WIPS monitoring</message>
-    <message xml:lang="ko">Deauth WIPS 감시를 시작하려면 인증이 필요합니다</message>
+    <message>Authentication is required to start or stop Deauth WIPS monitoring</message>
+    <message xml:lang="ko">Deauth WIPS 감시를 시작하거나 정지하려면 인증이 필요합니다</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>

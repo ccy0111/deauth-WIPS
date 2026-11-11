@@ -12,8 +12,8 @@ Desktop App은 별도 사용자 프로세스로 `wipsd --demo SESSION_DIR`를 �
 
 `configure-wips`는 monitor interface, 고정 채널과 알림 대상 UID를 검증해 `/etc/deauth-wips/wipsd.toml`을 원자적으로 생성한다. `sudo`로 실행하면 로그인 사용자의 `SUDO_UID`를 기본 알림 대상으로 사용한다.
 
-`wipsctl`은 Desktop App이 Polkit `pkexec`를 통해 호출하는 제한된 권한 helper다. 임의 명령은 받지 않고 설정이 완료된 `wipsd.service`의 활성화·시작만 허용한다.
+`wipsctl`은 Desktop App이 Polkit `pkexec`를 통해 호출하는 제한된 권한 helper다. `enable-and-start`는 유효한 설정으로 `wipsd.service`를 활성화하고 시작한다. `stop`은 같은 서비스의 현재 실행을 정지한다.
 
-`build-release`는 루트 `VERSION`을 사용해 Kali Linux용 Debian 패키지, 대응 소스 묶음, 릴리스 노트와 SHA-256 체크섬을 `release/<version>/`에 생성한다.
+`build-release`는 루트 `VERSION`과 선택적인 `config/debian/product-revision`을 사용해 Kali Linux용 Debian 패키지, 대응 소스 묶음, 릴리스 노트와 SHA-256 체크섬을 `release/<package-version>/`에 생성한다.
 
 `deauth-wips-mock-streamer`는 로컬 테스트 채널에 합성 입력을 전달하고 전송 정보를 표시한다. [스트리머 빌드 및 실행 안내](../tools/demo_packet_stream/README.md)를 참고한다.

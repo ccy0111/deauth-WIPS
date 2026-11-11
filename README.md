@@ -24,7 +24,7 @@ Deauth WIDS는 Wi-Fi 연결을 강제로 끊는 **Deauthentication 공격**을 �
 릴리스의 `.deb`를 Kali Linux에서 설치한 뒤 monitor-mode interface와 채널을 설정합니다.
 
 ```bash
-sudo apt install ./deauth-wips_0.1.1_all.deb
+sudo apt install ./deauth-wips_0.1.1-1_all.deb
 sudo deauth-wips-configure --interface wlan0mon --channel 6
 ```
 

@@ -20,11 +20,15 @@ from .systemd import ServiceStatus, SystemdService
 
 
 _T = TypeVar("_T")
+_SERVICE_POLL_MS = 2000
 
 _TEXT = {
     "ko": {
         "title": "Deauth WIPS",
         "start": "감시 시작",
+        "stop": "감시 정지",
+        "service_unknown": "감시 상태 확인 중…",
+        "service_transition": "감시 전환 중…",
         "demo_start": "시연 시작",
         "demo_stop": "시연 종료",
         "demo_mode": "DEMO · 합성 입력",
@@ -37,16 +41,10 @@ _TEXT = {
         "occurred_at": "발생 시각 (UTC)",
         "source_id": "캡처 세션",
         "group_key": "탐지 그룹",
-        "service_active": "서비스 실행 중",
-        "service_inactive": "서비스 중지됨",
-        "service_unknown": "서비스 상태 확인 중",
-        "enabled": "자동 시작 활성",
-        "disabled": "자동 시작 비활성",
         "records_error": "공격 기록을 읽을 수 없습니다",
         "invalid_records": "읽을 수 없는 레코드 {count}개 제외",
         "settings_error": "설정을 저장하지 못했습니다: {error}",
         "service_error": "systemd 요청 실패: {error}",
-        "service_started": "감시 서비스를 시작했습니다",
         "load_settings_error": "설정을 읽지 못해 기본값으로 시작합니다: {error}",
         "language_ko": "한국어",
         "language_en": "English",
@@ -54,6 +52,9 @@ _TEXT = {
     "en": {
         "title": "Deauth WIPS",
         "start": "Start monitoring",
+        "stop": "Stop monitoring",
+        "service_unknown": "Checking monitoring state…",
+        "service_transition": "Changing monitoring state…",
         "demo_start": "Start demo",
         "demo_stop": "Stop demo",
         "demo_mode": "DEMO · Synthetic input",
@@ -66,16 +67,10 @@ _TEXT = {
         "occurred_at": "Occurred at (UTC)",
         "source_id": "Capture session",
         "group_key": "Detection group",
-        "service_active": "Service running",
-        "service_inactive": "Service stopped",
-        "service_unknown": "Checking service status",
-        "enabled": "Autostart enabled",
-        "disabled": "Autostart disabled",
         "records_error": "Unable to read attack records",
         "invalid_records": "Skipped {count} unreadable record(s)",
         "settings_error": "Could not save settings: {error}",
         "service_error": "systemd request failed: {error}",
-        "service_started": "Monitoring service started",
         "load_settings_error": "Could not read settings; using defaults: {error}",
         "language_ko": "한국어",
         "language_en": "English",
@@ -86,6 +81,11 @@ _TEXT = {
 class DesktopApp:
     demo_session: DemoSession | None = None
     _live_refresh: str | None = None
+    _service_status: ServiceStatus | None = None
+    _service_command_pending = False
+    _service_poll_pending = False
+    _service_generation = 0
+    _service_poll_error: str | None = None
 
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -109,13 +109,13 @@ class DesktopApp:
         if self._settings_error:
             self._set_status(self._text("load_settings_error").format(error=self._settings_error))
         self.refresh_records()
-        self._run_service_task(self.service.status, self._show_service_status)
+        self._poll_service_status()
 
     def _build_widgets(self) -> None:
         self.toolbar = ttk.Frame(self.root, padding=(16, 14))
         self.toolbar.pack(fill="x")
 
-        self.start_button = ttk.Button(self.toolbar, command=self.start_monitoring)
+        self.start_button = ttk.Button(self.toolbar, command=self.toggle_monitoring)
         self.start_button.pack(side="left")
         self.demo_button = ttk.Button(self.toolbar, command=self.toggle_demo)
         self.demo_button.pack(side="left", padx=(8, 0))
@@ -142,8 +142,6 @@ class DesktopApp:
         self.language_select.pack(side="right")
         self.language_select.bind("<<ComboboxSelected>>", self._on_language_changed)
 
-        self.service_label = ttk.Label(self.root, padding=(16, 0, 16, 10))
-        self.service_label.pack(fill="x")
         self.total_label = ttk.Label(self.root, padding=(16, 6, 16, 10))
         self.total_label.pack(fill="x")
 
@@ -167,7 +165,7 @@ class DesktopApp:
         demo = self.demo_session is not None
         title = self._text("title")
         self.root.title(f"{title} · {self._text('demo_mode')}" if demo else title)
-        self.start_button.configure(text=self._text("start"))
+        self._render_monitoring_button()
         self.demo_button.configure(text=self._text("demo_stop" if demo else "demo_start"))
         self.refresh_button.configure(text=self._text("refresh"))
         self.autostart_check.configure(text=self._text("autostart"))
@@ -178,7 +176,6 @@ class DesktopApp:
         self.records_table.heading("occurred_at", text=self._text("occurred_at"))
         self.records_table.heading("source_id", text=self._text("source_id"))
         self.records_table.heading("group_key", text=self._text("group_key"))
-        self._render_service_status()
         if self._status_message:
             self.status_label.configure(text=self._status_message)
 
@@ -211,8 +208,7 @@ class DesktopApp:
             self._set_status(self._text("settings_error").format(error=error))
             return
         self.settings = updated
-        self._render_service_status()
-        self._set_status(self._text("enabled" if enabled else "disabled"))
+        self._set_status(self._text("demo_wait") if self.demo_session is not None else "")
 
     def refresh_records(self) -> None:
         if self.demo_session is None and self._live_refresh is None:
@@ -252,9 +248,9 @@ class DesktopApp:
         except (OSError, ValueError) as error:
             self._set_status(self._text("demo_error").format(error=error))
             return
+        self._service_generation += 1
         self.demo_session = session
         self.record_store = AttackRecordStore(session.attack_directory)
-        self.start_button.configure(state="disabled")
         self._set_status(self._text("demo_wait"))
         self._render_language()
         self._poll_demo(session)
@@ -274,21 +270,67 @@ class DesktopApp:
     def _restore_live_view(self) -> None:
         self.demo_session = None
         self.record_store = AttackRecordStore()
-        self.start_button.configure(state="normal")
+        self._service_status = None
         self._set_status("")
         self._render_language()
         self.refresh_records()
 
-    def start_monitoring(self) -> None:
-        if self.demo_session is not None:
+    def toggle_monitoring(self) -> None:
+        status = self._service_status
+        if status is None or status.transitioning:
             return
+        if status.active:
+            self._request_service_change(self.service.stop, self._on_service_stopped)
+        else:
+            self.start_monitoring()
+
+    def start_monitoring(self) -> None:
+        self._request_service_change(self.service.enable_and_start, self._on_service_started)
+
+    def _request_service_change(
+        self, operation: Callable[[], ServiceStatus], on_success: Callable[[ServiceStatus], None],
+    ) -> None:
+        if self.demo_session is not None or self._service_command_pending:
+            return
+        self._service_generation += 1
+        self._service_command_pending = True
         self.start_button.configure(state="disabled")
-        self._run_service_task(self.service.enable_and_start, self._on_service_started)
+        self._run_service_task(operation, on_success)
+
+    def _poll_service_status(self) -> None:
+        if self._closing:
+            return
+        if self.demo_session is None and not (self._service_poll_pending or self._service_command_pending):
+            self._service_poll_pending = True
+            generation = self._service_generation
+
+            def accept_result() -> bool:
+                self._service_poll_pending = False
+                return generation == self._service_generation and self.demo_session is None
+
+            def show_status(status: ServiceStatus) -> None:
+                if accept_result():
+                    self._show_service_status(status)
+                    if self._status_message == self._service_poll_error:
+                        self._set_status("")
+                    self._service_poll_error = None
+
+            def show_error(error: Exception) -> None:
+                if accept_result():
+                    self._service_status = None
+                    self._render_monitoring_button()
+                    self._service_poll_error = self._text("service_error").format(error=error)
+                    self._set_status(self._service_poll_error)
+
+            self._run_service_task(self.service.status, show_status, on_failure=show_error)
+        self.root.after(_SERVICE_POLL_MS, self._poll_service_status)
 
     def _run_service_task(
         self,
         operation: Callable[[], _T],
         on_success: Callable[[_T], None],
+        *,
+        on_failure: Callable[[Exception], None] | None = None,
     ) -> None:
         future = self.executor.submit(operation)
 
@@ -301,35 +343,47 @@ class DesktopApp:
             try:
                 result = future.result()
             except Exception as error:
-                self._set_status(self._text("service_error").format(error=error))
+                (on_failure or self._on_service_command_failed)(error)
             else:
                 on_success(result)
-            finally:
-                if self.demo_session is None:
-                    self.start_button.configure(state="normal")
 
         self.root.after(100, check_result)
 
     def _on_service_started(self, status: ServiceStatus) -> None:
+        self._finish_service_command(status)
+
+    def _on_service_stopped(self, status: ServiceStatus) -> None:
+        self._finish_service_command(status)
+
+    def _finish_service_command(self, status: ServiceStatus) -> None:
+        self._service_command_pending = False
         self._show_service_status(status)
         if self.demo_session is None:
-            self._set_status(self._text("service_started"))
+            self._set_status("")
+
+    def _on_service_command_failed(self, error: Exception) -> None:
+        self._service_command_pending = False
+        self._service_status = None
+        self._render_monitoring_button()
+        if self.demo_session is None:
+            self._set_status(self._text("service_error").format(error=error))
 
     def _show_service_status(self, status: ServiceStatus) -> None:
         self._service_status = status
-        self._render_service_status()
+        self._render_monitoring_button()
 
-    def _render_service_status(self) -> None:
-        if self.demo_session is not None:
-            self.service_label.configure(text=self._text("demo_mode"))
-            return
-        status = getattr(self, "_service_status", None)
+    def _render_monitoring_button(self) -> None:
+        status = self._service_status
         if status is None:
-            text = self._text("service_unknown")
+            label = "service_unknown"
+        elif status.transitioning:
+            label = "service_transition"
         else:
-            text = self._text("service_active" if status.active else "service_inactive")
-            text += "  |  " + self._text("enabled" if status.enabled else "disabled")
-        self.service_label.configure(text=text)
+            label = "stop" if status.active else "start"
+        disabled = (
+            status is None or status.transitioning or self._service_command_pending or self.demo_session is not None
+        )
+        self.start_button.configure(text=self._text(label), state="disabled" if disabled else "normal")
 
     def _set_status(self, message: str) -> None:
         self._status_message = message

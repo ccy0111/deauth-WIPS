@@ -30,7 +30,7 @@
 | 시연 세션 | `${XDG_RUNTIME_DIR:-/run/user/{uid}}/deauth-wips-demo/` | 사용자가 시연을 시작할 때 로컬 입력 소켓과 격리된 기록 디렉터리를 생성한다. |
 | 앱 바로가기 | `/usr/share/applications/deauth-wips.desktop` | Desktop App을 사용자 메뉴에서 실행하는 시스템 공용 desktop entry다. |
 | 앱 아이콘 | `/usr/share/icons/hicolor/scalable/apps/deauth-wips.svg` | desktop entry가 `deauth-wips` 이름으로 참조하는 시스템 공용 아이콘이다. |
-| Polkit 정책 | `/usr/share/polkit-1/actions/io.github.ccy0111.deauth-wips.policy` | Desktop App이 제한된 `wipsctl` helper로 데몬 시작만 요청하게 한다. |
+| Polkit 정책 | `/usr/share/polkit-1/actions/io.github.ccy0111.deauth-wips.policy` | Desktop App이 제한된 `wipsctl` helper로 데몬 시작과 정지를 요청하게 한다. |
 | 사용자 앱 설정 | `${XDG_CONFIG_HOME:-~/.config}/deauth-wips/desktop.json` | Desktop App이 사용자별 언어와 자동 실행 설정을 저장한다. |
 | 사용자 자동 실행 항목 | `${XDG_CONFIG_HOME:-~/.config}/autostart/deauth-wips.desktop` | 사용자가 자동 실행을 활성화했을 때 Desktop App이 생성·제거한다. |
 
@@ -40,7 +40,7 @@
 
 - 설치기는 프로그램 본체, 설정, systemd unit, 바로가기와 아이콘을 배치한다. `wipsd.service`는 `/var/lib/deauth-wips`를 mode `0755`, `/var/log/deauth-wips`를 mode `0700`으로 생성하고 Event Handler가 계약에 정의된 하위 디렉터리를 만든다.
 - 기본 설정은 실제 장치 대신 `CHANGE_ME`를 포함한다. 설치 과정은 `wipsd`를 자동 시작하지 않으며 사용자가 `deauth-wips-configure`로 interface, 채널과 알림 대상 UID를 확정한 뒤 시작한다.
-- Desktop App은 `pkexec`로 고정된 `wipsctl enable-and-start`만 실행한다. helper는 root 권한과 설정 유효성을 다시 확인한 후 `wipsd.service`를 활성화한다.
+- Desktop App은 `pkexec`로 `wipsctl enable-and-start` 또는 `wipsctl stop`을 요청한다. helper는 root 권한을 확인하고, 시작할 때는 설정도 검증한다. 정지는 `wipsd.service`의 현재 실행만 멈춘다.
 - `wipsd`는 root로 실행하되 capability bounding set을 raw packet capture용 `CAP_NET_RAW`와 대상 사용자의 보호된 Bridge socket에 연결하기 위한 `CAP_DAC_OVERRIDE`로 제한한다. Bridge는 `SO_PEERCRED`에서 UID `0`인 peer만 허용한다.
 - Notification Bridge user unit은 Debian의 `deb-systemd-helper --user`로 활성화하고 `deb-systemd-invoke --user`로 현재 실행 중인 user manager에도 시작을 요청한다. 접근할 수 없는 세션은 다음 로그인부터 시작한다.
 - 실행 중 생성되는 socket은 패키지에 포함하지 않으며 systemd user service와 Bridge가 생성·정리한다.
@@ -63,7 +63,7 @@ Kali Linux의 깨끗한 Git 작업 트리에서 다음 명령을 실행한다.
 python3 cmd/build-release
 ```
 
-빌더는 `VERSION`을 읽고 `release/<version>/`에 `.deb`, 동일 버전의 대응 소스 압축 파일, `RELEASE_NOTES.md`와 `SHA256SUMS`를 생성한다. Debian 패키지에는 런타임 코드만 포함하며 의존성은 apt가 `python3-scapy`, `python3-dbus-next`, `python3-tk`, `iw`, `pkexec`, `systemd`, `dbus-user-session`과 `init-system-helpers`로 해결한다.
+빌더는 `VERSION`과 선택적인 `config/debian/product-revision`을 읽고 `release/<package-version>/`에 `.deb`, 대응 소스 압축 파일, `RELEASE_NOTES.md`와 `SHA256SUMS`를 생성한다. Debian 패키지에는 런타임 코드만 포함하며 의존성은 apt가 `python3-scapy`, `python3-dbus-next`, `python3-tk`, `iw`, `pkexec`, `systemd`, `dbus-user-session`과 `init-system-helpers`로 해결한다.
 
 macOS에서는 `.deb`를 생성하지 않고 다음 명령으로 동일한 package root 조립까지만 검사할 수 있다.
 

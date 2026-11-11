@@ -12,6 +12,7 @@ from contracts import WIPSD_SYSTEMD_UNIT
 class ServiceStatus:
     active: bool
     enabled: bool
+    transitioning: bool = False
 
 
 class SystemdService:
@@ -29,13 +30,23 @@ class SystemdService:
         self._helper = helper
 
     def status(self) -> ServiceStatus:
-        active = self._query("is-active") == "active"
+        state = self._query("is-active")
+        running = state in {"active", "reloading", "refreshing"}
+        transitioning = state in {"activating", "deactivating", "maintenance"}
+        if not (running or transitioning or state in {"inactive", "failed"}):
+            raise RuntimeError(f"unexpected monitoring service state: {state or '(empty)'}")
         enabled = self._query("is-enabled") == "enabled"
-        return ServiceStatus(active=active, enabled=enabled)
+        return ServiceStatus(active=running, enabled=enabled, transitioning=transitioning)
 
     def enable_and_start(self) -> ServiceStatus:
+        return self._request("enable-and-start")
+
+    def stop(self) -> ServiceStatus:
+        return self._request("stop")
+
+    def _request(self, action: str) -> ServiceStatus:
         result = subprocess.run(
-            [self._pkexec, self._helper, "enable-and-start"],
+            [self._pkexec, self._helper, action],
             check=False,
             capture_output=True,
             text=True,
@@ -43,7 +54,7 @@ class SystemdService:
         )
         if result.returncode != 0:
             detail = (result.stderr or result.stdout).strip()
-            raise RuntimeError(detail or "systemctl could not start the service")
+            raise RuntimeError(detail or "could not change the monitoring service state")
         return self.status()
 
     def _query(self, operation: str) -> str:
@@ -54,4 +65,7 @@ class SystemdService:
             text=True,
             timeout=10,
         )
+        if operation == "is-active" and (not result.stdout.strip() or result.returncode == 4):
+            detail = (result.stderr or "").strip()
+            raise RuntimeError(detail or "could not read the monitoring service state")
         return result.stdout.strip()

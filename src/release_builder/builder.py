@@ -75,6 +75,7 @@ def build_release(
     root = repository_root.resolve()
     _require_repository(root)
     version = _read_version(root / "VERSION")
+    package_version = _product_package_version(root, version)
     if not allow_dirty:
         _require_clean_tree(root)
 
@@ -83,24 +84,24 @@ def build_release(
         raise BuildError("dpkg-deb is required; build the package on Kali or Debian")
 
     release_root = (output_root or root / "release").resolve()
-    output_directory = release_root / version
+    output_directory = release_root / package_version
     _prepare_output_directory(output_directory, release_root, force=force)
 
     epoch = source_date_epoch if source_date_epoch is not None else _git_epoch(root)
     if epoch < 0:
         raise BuildError("SOURCE_DATE_EPOCH cannot be negative")
 
-    source_archive = output_directory / f"{PACKAGE_NAME}-{version}-source.tar.gz"
+    source_archive = output_directory / f"{PACKAGE_NAME}-{package_version}-source.tar.gz"
     release_notes = output_directory / "RELEASE_NOTES.md"
-    _write_source_archive(root, source_archive, version=version, epoch=epoch)
+    _write_source_archive(root, source_archive, version=package_version, epoch=epoch)
     _write_release_notes(release_notes, version=version)
 
     if stage_only:
         staging_directory = output_directory / "package-root"
-        _stage_package(root, staging_directory, version=version, epoch=epoch)
+        _stage_package(root, staging_directory, version=package_version, epoch=epoch)
         _write_checksums(output_directory, (source_archive,))
         return BuildResult(
-            version=version,
+            version=package_version,
             output_directory=output_directory,
             artifacts=(source_archive, release_notes, output_directory / "SHA256SUMS"),
             staging_directory=staging_directory,
@@ -108,8 +109,8 @@ def build_release(
 
     with tempfile.TemporaryDirectory(prefix="deauth-wips-build-") as temporary:
         staging_directory = Path(temporary) / "package-root"
-        _stage_package(root, staging_directory, version=version, epoch=epoch)
-        package_path = output_directory / f"{PACKAGE_NAME}_{version}_all.deb"
+        _stage_package(root, staging_directory, version=package_version, epoch=epoch)
+        package_path = output_directory / f"{PACKAGE_NAME}_{package_version}_all.deb"
         environment = dict(os.environ)
         environment["SOURCE_DATE_EPOCH"] = str(epoch)
         result = subprocess.run(
@@ -126,7 +127,7 @@ def build_release(
     checksum_path = output_directory / "SHA256SUMS"
     _write_checksums(output_directory, (package_path, source_archive))
     return BuildResult(
-        version=version,
+        version=package_version,
         output_directory=output_directory,
         artifacts=(package_path, source_archive, release_notes, checksum_path),
     )
@@ -144,6 +145,16 @@ def _read_version(path: Path) -> str:
     if not _VERSION_PATTERN.fullmatch(version):
         raise BuildError("VERSION must contain a stable semantic version such as 0.1.0")
     return version
+
+
+def _product_package_version(root: Path, version: str) -> str:
+    path = root / "config/debian/product-revision"
+    if not path.is_file():
+        return version
+    revision = path.read_text(encoding="utf-8").strip()
+    if re.fullmatch(r"[1-9][0-9]*", revision) is None:
+        raise BuildError("config/debian/product-revision must contain a positive integer")
+    return f"{version}-{revision}"
 
 
 def _require_clean_tree(root: Path) -> None:
@@ -299,7 +310,7 @@ def _write_changelog(path: Path, *, version: str, epoch: int) -> None:
     stamp = datetime.fromtimestamp(epoch, tz=timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000")
     contents = (
         f"deauth-wips ({version}) unstable; urgency=medium\n\n"
-        "  * Initial packaged release.\n\n"
+        "  * Package Deauth WIPS.\n\n"
         f" -- deauth-WIPS contributors <ccy0111@users.noreply.github.com>  {stamp}\n"
     ).encode("utf-8")
     with path.open("wb") as raw:

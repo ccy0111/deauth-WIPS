@@ -11,15 +11,23 @@ Desktop App은 사용자의 조작을 받아 WIPS 시스템 실행과 사용자 
 
 ## 출력
 
-- `systemd`에 전달하는 `wipsd` 서비스 등록·활성화·실행 요청
+- `systemd`에 전달하는 `wipsd` 서비스 활성화·시작·정지 요청
 - Desktop App 내부에서 관리하는 자동 실행 및 언어 설정
 - 공격 횟수와 최근 공격 기록의 화면 표시
 
-Desktop App이 실행을 요청하는 systemd unit 이름은 공용 값 `WIPSD_SYSTEMD_UNIT`으로 표현한다.
+Desktop App이 제어하는 systemd unit 이름은 공용 값 `WIPSD_SYSTEMD_UNIT`으로 표현한다.
+
+## 감시 시작과 정지
+
+- 감시 버튼은 하나다. `wipsd.service`가 실행 중이면 **감시 정지**, 비활성 또는 실패 상태이면 **감시 시작**을 표시한다.
+- 앱은 실행 직후와 이후 2초마다 시스템 서비스 상태를 백그라운드에서 조회한다. 앱 밖에서 서비스를 시작하거나 정지해도 버튼에 반영한다. 상태를 아직 확인하지 못했거나 전환 중이거나 요청을 처리 중이면 버튼을 잠근다.
+- 시작과 정지는 제한된 `wipsctl` helper를 Polkit으로 실행한다. 명령이 끝나면 systemd에서 상태를 다시 조회해 버튼을 갱신한다. 정지는 현재 실행을 멈추며 데몬의 부팅 활성화 설정과 Desktop App의 로그인 자동 실행 설정은 유지한다.
+- 서비스 실행 상태와 부팅 활성화 상태를 별도 줄로 표시하지 않는다. 로그인 시 앱 자동 실행은 기존 체크박스로 관리하고, 명령 또는 상태 조회 오류는 상태 메시지로 표시한다.
+- 시연 중에는 실시간 감시 버튼을 잠그고 시연 종료 버튼으로 시연 프로세스를 종료한다.
 
 ## 데몬과의 관계
 
-- Desktop App의 시스템 실행 동작은 Event Handler가 아니라 `systemd`에 전달된다.
+- Desktop App의 시스템 실행 제어는 `systemd`에 전달된다.
 - Desktop App과 Event Handler 사이에는 직접적인 요청·응답 상호작용이 존재하지 않는다.
 - 공격 및 감시 실패 알림은 Desktop App을 통하지 않고 Notification Bridge와 Linux 데스크톱 알림 서비스를 통해 표시된다.
 - Notification Bridge는 별도 systemd user service이므로 Desktop App이 시작·종료하거나 생존 상태를 감시하지 않는다. Desktop App 종료도 Bridge 생명주기에 영향을 주지 않는다.
