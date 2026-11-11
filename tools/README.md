@@ -23,4 +23,5 @@
 | `wifi_monitor_validator/` | 합성 패킷과 임시 PCAP으로 Wi-Fi 패킷 모니터 동작 검증 | 패킷 수집·파싱 경로 검증 도구 |
 | `packet_capture_validator/` | 공용 이벤트 정규화, 큐·실패·종료와 PCAP 입출력 검증 | 서비스용 Packet Capture 검증 도구 |
 | `test_packet_source/` | 예약된 원시 802.11 프레임과 제어된 입력 실패 제공 | `wipsd` 파이프라인 블랙박스 테스트 입력 도구 |
+| [`demo_packet_stream/`](demo_packet_stream/) | 로컬 테스트 채널에 합성 패킷을 전달하는 CLI | 독립 설치용 `deauth-wips-mock-streamer` 패키지 |
 | `fake_dbus_notification_service/` | private session bus에서 Freedesktop 알림 서비스를 모사하고 `Notify` 호출 기록·실패를 제공 | Notification Bridge 블랙박스 테스트 출력 도구 |

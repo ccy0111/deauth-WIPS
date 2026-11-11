@@ -19,12 +19,23 @@ from bootstrap import DEFAULT_SETTINGS_PATH, SettingsError, load_settings, run
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the Deauth WIPS daemon")
-    parser.add_argument(
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument(
         "--config",
         default=DEFAULT_SETTINGS_PATH,
         help=f"wipsd TOML settings path (default: {DEFAULT_SETTINGS_PATH})",
     )
+    inputs.add_argument("--demo", type=Path, metavar="SESSION_DIR", help="use the private local synthetic input")
     arguments = parser.parse_args(argv)
+
+    if arguments.demo is not None:
+        from bootstrap.demo import run_demo
+
+        try:
+            return run_demo(arguments.demo)
+        except (OSError, ValueError) as error:
+            print(f"wipsd: {error}", file=sys.stderr)
+            return 1
 
     try:
         settings = load_settings(arguments.config)

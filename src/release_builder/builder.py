@@ -39,6 +39,7 @@ _SOURCE_ITEMS = (
     "config",
     "docs/design/system_architecture",
     "docs/deployment",
+    "tools/demo_packet_stream",
     "LICENSE",
     "README.md",
     "VERSION",
@@ -92,7 +93,7 @@ def build_release(
     source_archive = output_directory / f"{PACKAGE_NAME}-{version}-source.tar.gz"
     release_notes = output_directory / "RELEASE_NOTES.md"
     _write_source_archive(root, source_archive, version=version, epoch=epoch)
-    _write_release_notes(root, release_notes, version=version)
+    _write_release_notes(release_notes, version=version)
 
     if stage_only:
         staging_directory = output_directory / "package-root"
@@ -315,12 +316,15 @@ def _normalize_mtimes(root: Path, epoch: int) -> None:
     os.utime(root, (epoch, epoch))
 
 
-def _write_source_archive(root: Path, output: Path, *, version: str, epoch: int) -> None:
-    prefix = f"{PACKAGE_NAME}-{version}"
+def _write_source_archive(
+    root: Path, output: Path, *, version: str, epoch: int,
+    package_name: str = PACKAGE_NAME, source_items: tuple[str, ...] = _SOURCE_ITEMS,
+) -> None:
+    prefix = f"{package_name}-{version}"
     with output.open("wb") as raw:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=epoch) as compressed:
             with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as archive:
-                for relative in _source_paths(root):
+                for relative in _source_paths(root, source_items):
                     source = root / relative
                     archive_name = f"{prefix}/{relative.as_posix()}"
                     information = archive.gettarinfo(str(source), arcname=archive_name)
@@ -336,9 +340,9 @@ def _write_source_archive(root: Path, output: Path, *, version: str, epoch: int)
                         archive.addfile(information)
 
 
-def _source_paths(root: Path) -> list[Path]:
+def _source_paths(root: Path, items: tuple[str, ...]) -> list[Path]:
     paths: set[Path] = set()
-    for item in _SOURCE_ITEMS:
+    for item in items:
         source = root / item
         if not source.exists():
             raise BuildError(f"missing corresponding source item: {item}")
@@ -358,42 +362,21 @@ def _include_source_path(path: Path) -> bool:
     )
 
 
-def _write_release_notes(root: Path, output: Path, *, version: str) -> None:
-    revision = _git_revision(root)
-    icon_note = (
-        "The package includes the Deauth WIPS application icon."
-        if (root / "assets/deauth-wips.svg").is_file()
-        else "The initial package uses the desktop environment's fallback icon."
-    )
+def _write_release_notes(output: Path, *, version: str) -> None:
     contents = f"""# Deauth WIPS {version}
 
-Kali Linux용 최초 패키지 릴리스다. Packet Capture, Detector, Event Handler,
-Notification Bridge와 Desktop App을 포함한다.
-
-- Source revision: `{revision}`
-- License: `GPL-2.0-only`
-- Install: `sudo apt install ./deauth-wips_{version}_all.deb`
-- Configure: `sudo deauth-wips-configure --interface <monitor-interface> --channel <channel>`
-
-{icon_note}
+- **Deauth WIPS** — A Linux desktop app and background service for detecting Wi-Fi deauthentication activity and displaying alerts.
+- **Mock Packet Streamer** — A standalone CLI for sending synthetic Deauth input over a local test channel.
+- **Source Archive** — Source code, build scripts, and licensing for both packages.
 """
     output.write_text(contents, encoding="utf-8")
 
 
-def _git_revision(root: Path) -> str:
-    result = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=root,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    return result.stdout.strip() if result.returncode == 0 else "unknown"
-
-
-def _write_checksums(output_directory: Path, artifacts: tuple[Path, ...]) -> None:
+def _write_checksums(
+    output_directory: Path, artifacts: tuple[Path, ...], *, filename: str = "SHA256SUMS"
+) -> None:
     lines = []
     for artifact in sorted(artifacts, key=lambda path: path.name):
         digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
         lines.append(f"{digest}  {artifact.name}")
-    (output_directory / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (output_directory / filename).write_text("\n".join(lines) + "\n", encoding="utf-8")

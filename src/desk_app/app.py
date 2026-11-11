@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk
 from typing import Callable, TypeVar
 
+from .demo import DemoSession
 from .records import AttackRecordStore
 from .settings import (
     SUPPORTED_LANGUAGES,
@@ -24,6 +25,11 @@ _TEXT = {
     "ko": {
         "title": "Deauth WIPS",
         "start": "감시 시작",
+        "demo_start": "시연 시작",
+        "demo_stop": "시연 종료",
+        "demo_mode": "DEMO · 합성 입력",
+        "demo_wait": "합성 입력 대기 중 · 터미널에서 deauth-wips-mock-streamer 실행",
+        "demo_error": "시연 실패: {error}",
         "refresh": "기록 새로고침",
         "autostart": "로그인 시 자동 실행",
         "language": "언어",
@@ -48,6 +54,11 @@ _TEXT = {
     "en": {
         "title": "Deauth WIPS",
         "start": "Start monitoring",
+        "demo_start": "Start demo",
+        "demo_stop": "Stop demo",
+        "demo_mode": "DEMO · Synthetic input",
+        "demo_wait": "Waiting for synthetic input · Run deauth-wips-mock-streamer in a terminal",
+        "demo_error": "Demo failed: {error}",
         "refresh": "Refresh records",
         "autostart": "Launch at login",
         "language": "Language",
@@ -73,6 +84,9 @@ _TEXT = {
 
 
 class DesktopApp:
+    demo_session: DemoSession | None = None
+    _live_refresh: str | None = None
+
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.record_store = AttackRecordStore()
@@ -103,6 +117,8 @@ class DesktopApp:
 
         self.start_button = ttk.Button(self.toolbar, command=self.start_monitoring)
         self.start_button.pack(side="left")
+        self.demo_button = ttk.Button(self.toolbar, command=self.toggle_demo)
+        self.demo_button.pack(side="left", padx=(8, 0))
         self.refresh_button = ttk.Button(self.toolbar, command=self.refresh_records)
         self.refresh_button.pack(side="left", padx=(8, 20))
 
@@ -148,8 +164,11 @@ class DesktopApp:
 
     def _render_language(self) -> None:
         language = self.settings.language
-        self.root.title(self._text("title"))
+        demo = self.demo_session is not None
+        title = self._text("title")
+        self.root.title(f"{title} · {self._text('demo_mode')}" if demo else title)
         self.start_button.configure(text=self._text("start"))
+        self.demo_button.configure(text=self._text("demo_stop" if demo else "demo_start"))
         self.refresh_button.configure(text=self._text("refresh"))
         self.autostart_check.configure(text=self._text("autostart"))
         self.language_label.configure(text=self._text("language"))
@@ -196,11 +215,12 @@ class DesktopApp:
         self._set_status(self._text("enabled" if enabled else "disabled"))
 
     def refresh_records(self) -> None:
+        if self.demo_session is None and self._live_refresh is None:
+            self._live_refresh = self.root.after(5000, self._refresh_live_records)
         try:
             snapshot = self.record_store.read_snapshot()
         except OSError:
             self.total_label.configure(text=self._text("records_error"))
-            self.root.after(5000, self.refresh_records)
             return
 
         for item in self.records_table.get_children():
@@ -216,9 +236,52 @@ class DesktopApp:
             self._set_status(
                 self._text("invalid_records").format(count=snapshot.invalid_count)
             )
-        self.root.after(5000, self.refresh_records)
+
+    def _refresh_live_records(self) -> None:
+        self._live_refresh = None
+        if self.demo_session is None:
+            self.refresh_records()
+
+    def toggle_demo(self) -> None:
+        if self.demo_session is not None:
+            self.demo_session.stop()
+            self._restore_live_view()
+            return
+        try:
+            session = DemoSession.start()
+        except (OSError, ValueError) as error:
+            self._set_status(self._text("demo_error").format(error=error))
+            return
+        self.demo_session = session
+        self.record_store = AttackRecordStore(session.attack_directory)
+        self.start_button.configure(state="disabled")
+        self._set_status(self._text("demo_wait"))
+        self._render_language()
+        self._poll_demo(session)
+
+    def _poll_demo(self, session: DemoSession) -> None:
+        if self._closing or self.demo_session is not session:
+            return
+        code = session.process.poll()
+        if code is not None:
+            self._restore_live_view()
+            error = session.error_message() or f"wipsd exited ({code})"
+            self._set_status(self._text("demo_error").format(error=error))
+            return
+        self.refresh_records()
+        self.root.after(500, lambda: self._poll_demo(session))
+
+    def _restore_live_view(self) -> None:
+        self.demo_session = None
+        self.record_store = AttackRecordStore()
+        self.start_button.configure(state="normal")
+        self._set_status("")
+        self._render_language()
+        self.refresh_records()
 
     def start_monitoring(self) -> None:
+        if self.demo_session is not None:
+            return
         self.start_button.configure(state="disabled")
         self._run_service_task(self.service.enable_and_start, self._on_service_started)
 
@@ -242,19 +305,24 @@ class DesktopApp:
             else:
                 on_success(result)
             finally:
-                self.start_button.configure(state="normal")
+                if self.demo_session is None:
+                    self.start_button.configure(state="normal")
 
         self.root.after(100, check_result)
 
     def _on_service_started(self, status: ServiceStatus) -> None:
         self._show_service_status(status)
-        self._set_status(self._text("service_started"))
+        if self.demo_session is None:
+            self._set_status(self._text("service_started"))
 
     def _show_service_status(self, status: ServiceStatus) -> None:
         self._service_status = status
         self._render_service_status()
 
     def _render_service_status(self) -> None:
+        if self.demo_session is not None:
+            self.service_label.configure(text=self._text("demo_mode"))
+            return
         status = getattr(self, "_service_status", None)
         if status is None:
             text = self._text("service_unknown")
@@ -272,6 +340,8 @@ class DesktopApp:
 
     def close(self) -> None:
         self._closing = True
+        if self.demo_session is not None:
+            self.demo_session.stop()
         self.executor.shutdown(wait=False, cancel_futures=True)
         self.root.destroy()
 

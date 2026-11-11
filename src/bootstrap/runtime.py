@@ -14,6 +14,7 @@ from contracts import ComponentFailure, DetectionResult
 from detector import Detector, DetectorWorker
 from event_handler import EventHandler, LogWriter, NotificationClient
 from packet_capture import LinuxMonitorSource, PacketCapture
+from packet_capture.sources import PacketSource
 
 from .config import (
     DETECTOR_OUTPUT_QUEUE_MAXSIZE,
@@ -54,6 +55,19 @@ def run(
 ) -> int:
     """Assemble and run one foreground wipsd monitoring session."""
 
+    return run_pipeline(
+        lambda: LinuxMonitorSource(interface, channel), LogWriter,
+        lambda: NotificationClient(notification_user_id),
+    )
+
+
+def run_pipeline(
+    source_factory: Callable[[], PacketSource],
+    log_writer_factory: Callable[[], LogWriter],
+    notification_factory: Callable[[], NotificationClient],
+) -> int:
+    """Run the common capture, detection, and event-handling pipeline."""
+
     stop_requested = Event()
     component_failed = Event()
     capture: PacketCapture | None = None
@@ -89,7 +103,7 @@ def run(
         def session_clock() -> float:
             return time.monotonic() - clock_origin
 
-        source = LinuxMonitorSource(interface, channel)
+        source = source_factory()
         detector = Detector(session_clock)
         detector_worker = DetectorWorker(
             detector,
@@ -114,8 +128,8 @@ def run(
             write_path=PACKET_CAPTURE_WRITE_PATH,
         )
         event_handler = EventHandler(
-            LogWriter(),
-            NotificationClient(notification_user_id),
+            log_writer_factory(),
+            notification_factory(),
             request_stop,
         )
 

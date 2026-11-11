@@ -9,3 +9,5 @@ python3 cmd/build-release
 ```
 
 `--stage-only`는 `dpkg-deb` 없이 package root를 만들어 구조를 검사하는 개발 옵션이다. `--allow-dirty`와 `--force`는 공식 릴리스가 아닌 명시적 검증·재생성에서만 사용한다.
+
+`python3 cmd/build-demo-release`는 `release/<version>/mock-streamer/`에 독립 Mock Packet Streamer 패키지를 만든다. GitHub 릴리스에는 제품 `.deb`, 스트리머 `.deb`, 두 패키지의 대응 소스를 담은 제품 빌더의 소스 압축 파일을 첨부한다. 체크섬은 로컬 검증에 사용한다.

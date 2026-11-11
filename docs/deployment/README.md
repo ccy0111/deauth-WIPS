@@ -2,7 +2,7 @@
 
 이 문서는 deauth-WIPS 최초 Linux 제품 릴리스에 포함할 실행 구성 요소와 Kali Linux 설치 경로를 정의한다.
 
-최초 릴리스 버전은 저장소 루트 `VERSION` 파일의 `0.1.0`이며, 이후 빌더와 GitHub Release가 이 값을 단일 버전 원본으로 사용한다.
+최초 릴리스 버전은 `0.1.0`이다. 이후 빌더와 GitHub Release는 저장소 루트 `VERSION`을 버전 원본으로 사용한다.
 
 ## 릴리스 범위
 
@@ -27,6 +27,7 @@
 | 공격 기록 | `/var/lib/deauth-wips/records/attacks/` | `ATTACK_RECORD_DIRECTORY` 공개 계약의 실제 경로다. Event Handler가 생성하고 Desktop App은 읽기만 한다. |
 | 실패 기록 | `/var/log/deauth-wips/failures/` | `FAILURE_RECORD_DIRECTORY` 공개 계약의 실제 경로다. Event Handler가 생성 |
 | 세션 socket | `/run/user/{uid}/deauth-wips/notification.sock` | 사용자 세션마다 생성되는 임시 경로. Bridge user unit이 런타임 디렉터리를 관리하며 설치 파일로 보존하지 않는다. |
+| 시연 세션 | `${XDG_RUNTIME_DIR:-/run/user/{uid}}/deauth-wips-demo/` | 사용자가 시연을 시작할 때 로컬 입력 소켓과 격리된 기록 디렉터리를 생성한다. |
 | 앱 바로가기 | `/usr/share/applications/deauth-wips.desktop` | Desktop App을 사용자 메뉴에서 실행하는 시스템 공용 desktop entry다. |
 | 앱 아이콘 | `/usr/share/icons/hicolor/scalable/apps/deauth-wips.svg` | desktop entry가 `deauth-wips` 이름으로 참조하는 시스템 공용 아이콘이다. |
 | Polkit 정책 | `/usr/share/polkit-1/actions/io.github.ccy0111.deauth-wips.policy` | Desktop App이 제한된 `wipsctl` helper로 데몬 시작만 요청하게 한다. |
