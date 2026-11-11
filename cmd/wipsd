@@ -14,40 +14,24 @@ SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src"
 if str(SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOURCE_ROOT))
 
-from bootstrap import DEFAULT_SETTINGS_PATH, SettingsError, load_settings, run
+from bootstrap import DEFAULT_SETTINGS_PATH, SettingsError, load_settings, run_configured
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the Deauth WIPS daemon")
-    inputs = parser.add_mutually_exclusive_group()
-    inputs.add_argument(
+    parser.add_argument(
         "--config",
         default=DEFAULT_SETTINGS_PATH,
         help=f"wipsd TOML settings path (default: {DEFAULT_SETTINGS_PATH})",
     )
-    inputs.add_argument("--demo", type=Path, metavar="SESSION_DIR", help="use the private local synthetic input")
     arguments = parser.parse_args(argv)
-
-    if arguments.demo is not None:
-        from bootstrap.demo import run_demo
-
-        try:
-            return run_demo(arguments.demo)
-        except (OSError, ValueError) as error:
-            print(f"wipsd: {error}", file=sys.stderr)
-            return 1
 
     try:
         settings = load_settings(arguments.config)
+        return run_configured(settings)
     except SettingsError as error:
         print(f"wipsd: {error}", file=sys.stderr)
         return 1
-
-    return run(
-        interface=settings.interface,
-        channel=settings.channel,
-        notification_user_id=settings.notification_user_id,
-    )
 
 
 if __name__ == "__main__":

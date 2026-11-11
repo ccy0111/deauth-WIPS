@@ -9,23 +9,33 @@ import tempfile
 import unittest
 
 
-COMMAND = Path(__file__).resolve().parents[2] / "cmd/deauth-wips-mock-streamer"
+TOOLS = Path(__file__).resolve().parents[1]
+SENDER = """
+from pathlib import Path
+import sys
+from demo_packet_stream import main
+sys.argv = sys.argv[1:]
+raise SystemExit(main(channel_path=Path(sys.argv[0])))
+"""
+
+
+def run_sender(path: Path, *args: str):
+    return subprocess.run(
+        [sys.executable, "-B", "-c", SENDER, str(path), *args],
+        env=dict(os.environ, PYTHONPATH=str(TOOLS)),
+        capture_output=True, text=True, timeout=5,
+    )
 
 
 class StreamTests(unittest.TestCase):
     def test_count_and_once(self):
         for arguments, count in ((["--count", "3"], 3), (["--once"], 4)):
             with self.subTest(arguments=arguments), tempfile.TemporaryDirectory(prefix="wips-tool-", dir="/tmp") as temp:
-                root = Path(temp) / "deauth-wips-demo"
-                root.mkdir(mode=0o700)
+                channel = Path(temp) / "input.sock"
                 with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as receiver:
-                    receiver.bind(str(root / "input.sock"))
+                    receiver.bind(str(channel))
                     receiver.settimeout(0.2)
-                    result = subprocess.run(
-                        [sys.executable, "-B", str(COMMAND), "--rate", "100", *arguments],
-                        env=dict(os.environ, XDG_RUNTIME_DIR=temp, PYTHONPATH=""),
-                        capture_output=True, text=True, timeout=5,
-                    )
+                    result = run_sender(channel, "--rate", "100", *arguments)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(len(result.stdout.splitlines()), count)
                     self.assertEqual([receiver.recv(64) for _ in range(count)],
@@ -35,10 +45,7 @@ class StreamTests(unittest.TestCase):
 
     def test_no_receiver_fails(self):
         with tempfile.TemporaryDirectory(prefix="wips-tool-", dir="/tmp") as temp:
-            result = subprocess.run(
-                [sys.executable, "-B", str(COMMAND), "--once"],
-                env=dict(os.environ, XDG_RUNTIME_DIR=temp), capture_output=True, text=True, timeout=5,
-            )
+            result = run_sender(Path(temp) / "input.sock", "--once")
             self.assertEqual(result.returncode, 1)
             self.assertIn("Local test channel", result.stderr)
 

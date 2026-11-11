@@ -40,7 +40,7 @@ Bootstrap은 `notification_user_id`로 대상 경로 `/run/user/{uid}/deauth-wip
 
 Bridge는 `wipsd` 프로세스와 별개의 user service다. Bootstrap은 Bridge를 시작·종료·감시하지 않으며 Bridge 부재나 알림 전송 실패를 데몬 종료 사유로 바꾸지 않는다.
 
-`cmd/wipsd`는 실행환경 설정에서 세 인자를 확보해 `run()`을 호출하고 반환된 exit code를 운영체제에 전달한다.
+`cmd/wipsd`는 `run_configured()`에 검증된 실행환경 설정을 전달한다. 기본 `monitor` 소스는 `run()`을 호출하고, `local` 소스는 같은 파이프라인에 로컬 입력을 연결한다. 반환된 exit code는 운영체제에 전달한다.
 
 ## 실행환경 설정
 
@@ -48,6 +48,7 @@ Bridge는 `wipsd` 프로세스와 별개의 user service다. Bootstrap은 Bridge
 
 ```toml
 [packet_capture]
+source = "monitor"
 interface = "mon0"
 channel = 1
 
@@ -55,8 +56,8 @@ channel = 1
 user_id = 1000
 ```
 
-- `interface`는 비어 있지 않은 문자열이어야 한다.
-- `channel`은 boolean이 아닌 양의 정수여야 한다.
+- `source`는 `monitor` 또는 `local`이며 생략 시 `monitor`다. `monitor`는 비어 있지 않은 `interface`와 boolean이 아닌 양의 정수 `channel`을 요구한다.
+- `local`은 `/run/deauth-wips/input.sock`을 읽는다. 무선 인터페이스와 채널은 생략할 수 있으며, 함께 남겨두면 `monitor` 설정으로 복귀할 때 사용할 수 있다.
 - `user_id`는 boolean이 아닌 0 이상의 정수여야 한다.
 - 필수 항목 누락, 알 수 없는 항목, 잘못된 자료형이나 범위는 시작 실패로 처리한다.
 - 설정을 읽거나 검증하는 동안에는 워커 스레드와 캡처 소켓을 생성하지 않는다.
@@ -64,6 +65,8 @@ user_id = 1000
 큐 크기와 대기 시간은 `bootstrap/config.py`, 탐지 및 상태 파라미터는 `contracts/params.py`의 버전 고정값을 사용한다. Packet Capture는 같은 모듈의 `deauth`, BSSID 제한 없음, PCAP 저장 안 함 값을 사용하며 실행환경 설정으로 덮어쓸 수 없다.
 
 `src/bootstrap/settings.py`는 TOML 파일을 읽고 검증된 불변 설정 객체를 반환한다. Python 3.11 이상에서는 표준 `tomllib`, Python 3.10에서는 호환 패키지 `tomli`를 사용한다. `cmd/wipsd`는 `--config`로 설정 경로를 받아 이 로더를 호출하고, 생략하면 `/etc/deauth-wips/wipsd.toml`을 사용한다. systemd unit과 개발용 foreground 실행은 모두 같은 `cmd/wipsd --config <path>` 진입점을 사용한다. 환경변수나 Linux 장치 자동 탐색은 설정값을 암묵적으로 덮어쓰지 않는다.
+
+`local` 소스는 사용자 UID를 커널이 전달한 송신자 UID와 대조하고, 정해진 합성 입력만 받아 실제 수집·탐지·이벤트 처리 경로에 전달한다. 기록 디렉터리는 운영 입력과 분리하며 Notification Bridge로 보낼 제목에는 `[TEST]`를 붙인다. [로컬 입력 규격](../packet_capture/local-input.md)을 따른다.
 
 ## 출력
 

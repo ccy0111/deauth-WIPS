@@ -30,21 +30,21 @@ def _default_user_id() -> int | None:
     return None
 
 
-def _render(interface: str, channel: int, user_id: int) -> str:
-    return (
-        "[packet_capture]\n"
-        f"interface = {json.dumps(interface)}\n"
-        f"channel = {channel}\n\n"
-        "[notification]\n"
-        f"user_id = {user_id}\n"
-    )
+def _render(source: str, interface: str | None, channel: int | None, user_id: int) -> str:
+    capture = f"[packet_capture]\nsource = {json.dumps(source)}\n"
+    if interface is not None:
+        capture += f"interface = {json.dumps(interface)}\nchannel = {channel}\n"
+    return f"{capture}\n[notification]\nuser_id = {user_id}\n"
 
 
-def write_settings(path: Path, *, interface: str, channel: int, user_id: int) -> None:
-    if not _INTERFACE_PATTERN.fullmatch(interface) or interface == "CHANGE_ME":
-        raise ValueError("interface must be a Linux interface name")
-    if channel < 1:
-        raise ValueError("channel must be greater than zero")
+def write_settings(
+    path: Path, *, interface: str | None, channel: int | None, user_id: int, source: str = "monitor",
+) -> None:
+    if source == "monitor" or interface is not None or channel is not None:
+        if interface is None or not _INTERFACE_PATTERN.fullmatch(interface) or interface == "CHANGE_ME":
+            raise ValueError("provide --interface with a Linux monitor-mode interface name")
+        if channel is None or channel < 1:
+            raise ValueError("provide --channel with a positive channel number")
     if user_id < 0:
         raise ValueError("user ID cannot be negative")
 
@@ -53,7 +53,7 @@ def write_settings(path: Path, *, interface: str, channel: int, user_id: int) ->
     temporary = Path(temporary_name)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
-            stream.write(_render(interface, channel, user_id))
+            stream.write(_render(source, interface, channel, user_id))
             stream.flush()
             os.fsync(stream.fileno())
         os.chmod(temporary, 0o644)
@@ -66,8 +66,9 @@ def write_settings(path: Path, *, interface: str, channel: int, user_id: int) ->
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Configure Deauth WIPS")
-    parser.add_argument("--interface", required=True, help="monitor-mode interface")
-    parser.add_argument("--channel", required=True, type=int, help="fixed Wi-Fi channel")
+    parser.add_argument("--source", choices=("monitor", "local"), help="packet input source (default: monitor)")
+    parser.add_argument("--interface", help="monitor-mode interface")
+    parser.add_argument("--channel", type=int, help="fixed Wi-Fi channel")
     parser.add_argument("--user-id", type=int, default=_default_user_id())
     parser.add_argument("--output", type=Path, default=DEFAULT_SETTINGS_PATH)
     arguments = parser.parse_args(argv)
@@ -79,12 +80,22 @@ def main(argv: list[str] | None = None) -> int:
         print("configure-wips: --user-id is required when no login user can be inferred", file=sys.stderr)
         return 1
 
+    if arguments.source is not None and arguments.interface is None and arguments.channel is None:
+        try:
+            saved = load_settings(arguments.output)
+        except SettingsError:
+            pass
+        else:
+            if saved.interface not in (None, "CHANGE_ME"):
+                arguments.interface, arguments.channel = saved.interface, saved.channel
+
     try:
         write_settings(
             arguments.output,
             interface=arguments.interface,
             channel=arguments.channel,
             user_id=arguments.user_id,
+            source=arguments.source or "monitor",
         )
     except (OSError, ValueError, SettingsError) as error:
         print(f"configure-wips: {error}", file=sys.stderr)

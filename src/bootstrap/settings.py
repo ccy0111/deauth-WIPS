@@ -23,9 +23,10 @@ class SettingsError(ValueError):
 class RuntimeSettings:
     """Validated installation-specific inputs for one wipsd execution."""
 
-    interface: str
-    channel: int
+    interface: str | None
+    channel: int | None
     notification_user_id: int
+    source: str = "monitor"
 
 
 def load_settings(
@@ -49,11 +50,13 @@ def load_settings(
         "packet_capture",
         root["packet_capture"],
     )
-    _require_exact_keys(
-        packet_capture,
-        {"interface", "channel"},
-        "packet_capture",
-    )
+    source = packet_capture.get("source", "monitor")
+    if source not in ("monitor", "local"):
+        raise SettingsError("packet_capture.source must be monitor or local")
+    expected = {"source"} if "source" in packet_capture else set()
+    if source == "monitor" or "interface" in packet_capture or "channel" in packet_capture:
+        expected.update(("interface", "channel"))
+    _require_exact_keys(packet_capture, expected, "packet_capture")
 
     notification = _require_table(
         "notification",
@@ -65,16 +68,14 @@ def load_settings(
         "notification",
     )
 
-    interface = packet_capture["interface"]
-    if not isinstance(interface, str) or not interface.strip():
-        raise SettingsError("packet_capture.interface must be a non-empty string")
-
-    channel = _require_integer(
-        "packet_capture.channel",
-        packet_capture["channel"],
-    )
-    if channel < 1:
-        raise SettingsError("packet_capture.channel must be greater than zero")
+    interface = channel = None
+    if "interface" in expected:
+        interface = packet_capture["interface"]
+        if not isinstance(interface, str) or not interface.strip():
+            raise SettingsError("packet_capture.interface must be a non-empty string")
+        channel = _require_integer("packet_capture.channel", packet_capture["channel"])
+        if channel < 1:
+            raise SettingsError("packet_capture.channel must be greater than zero")
 
     notification_user_id = _require_integer(
         "notification.user_id",
@@ -87,6 +88,7 @@ def load_settings(
         interface=interface,
         channel=channel,
         notification_user_id=notification_user_id,
+        source=source,
     )
 
 

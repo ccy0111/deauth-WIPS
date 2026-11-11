@@ -2,7 +2,6 @@
 
 import argparse
 import math
-import os
 from pathlib import Path
 import socket
 import sys
@@ -11,6 +10,7 @@ import time
 
 CYCLE_SIZE = 4
 CYCLE_PAUSE_SECONDS = 8
+DEFAULT_CHANNEL = Path("/run/deauth-wips/input.sock")
 
 
 def _rate(value: str) -> float:
@@ -27,7 +27,7 @@ def _count(value: str) -> int:
     return count
 
 
-def main() -> int:
+def main(*, channel_path: Path = DEFAULT_CHANNEL) -> int:
     parser = argparse.ArgumentParser(description="Stream synthetic Deauth input over a local Unix socket")
     parser.add_argument("--rate", type=_rate, default=20, help="packets per second during a cycle (default: 20)")
     limit = parser.add_mutually_exclusive_group()
@@ -35,14 +35,12 @@ def main() -> int:
     limit.add_argument("--count", type=_count, help="send exactly this many packets and exit")
     args = parser.parse_args()
 
-    runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.geteuid()}")
-    target = runtime / "deauth-wips-demo/input.sock"
     total = CYCLE_SIZE if args.once else args.count
     sent = 0
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
             channel.settimeout(0.5)
-            channel.connect(str(target))
+            channel.connect(str(channel_path))
             while total is None or sent < total:
                 sequence = sent % 4096
                 channel.send(f"DEAUTH1 {sequence}".encode("ascii"))
@@ -56,6 +54,6 @@ def main() -> int:
         print(f"Stopped after {sent} packets.")
         return 130
     except OSError as error:
-        print(f"Local test channel {target}: {error}", file=sys.stderr)
+        print(f"Local test channel {channel_path}: {error}", file=sys.stderr)
         return 1
     return 0

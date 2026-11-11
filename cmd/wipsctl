@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
         except SettingsError as error:
             print(f"wipsctl: invalid configuration: {error}", file=sys.stderr)
             return 1
-        if settings.interface == "CHANGE_ME":
+        if settings.source == "monitor" and settings.interface == "CHANGE_ME":
             print("wipsctl: configure /etc/deauth-wips/wipsd.toml before starting", file=sys.stderr)
             return 1
         operation = ("enable", "--now")

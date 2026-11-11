@@ -7,8 +7,7 @@ import tkinter as tk
 from tkinter import ttk
 from typing import Callable, TypeVar
 
-from .demo import DemoSession
-from .records import AttackRecordStore
+from .records import AttackRecordStore, configured_attack_record_directory
 from .settings import (
     SUPPORTED_LANGUAGES,
     DesktopSettings,
@@ -29,11 +28,6 @@ _TEXT = {
         "stop": "감시 정지",
         "service_unknown": "감시 상태 확인 중…",
         "service_transition": "감시 전환 중…",
-        "demo_start": "시연 시작",
-        "demo_stop": "시연 종료",
-        "demo_mode": "DEMO · 합성 입력",
-        "demo_wait": "합성 입력 대기 중 · 터미널에서 deauth-wips-mock-streamer 실행",
-        "demo_error": "시연 실패: {error}",
         "refresh": "기록 새로고침",
         "autostart": "로그인 시 자동 실행",
         "language": "언어",
@@ -55,11 +49,6 @@ _TEXT = {
         "stop": "Stop monitoring",
         "service_unknown": "Checking monitoring state…",
         "service_transition": "Changing monitoring state…",
-        "demo_start": "Start demo",
-        "demo_stop": "Stop demo",
-        "demo_mode": "DEMO · Synthetic input",
-        "demo_wait": "Waiting for synthetic input · Run deauth-wips-mock-streamer in a terminal",
-        "demo_error": "Demo failed: {error}",
         "refresh": "Refresh records",
         "autostart": "Launch at login",
         "language": "Language",
@@ -79,7 +68,6 @@ _TEXT = {
 
 
 class DesktopApp:
-    demo_session: DemoSession | None = None
     _live_refresh: str | None = None
     _service_status: ServiceStatus | None = None
     _service_command_pending = False
@@ -89,7 +77,7 @@ class DesktopApp:
 
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.record_store = AttackRecordStore()
+        self.record_store = AttackRecordStore(configured_attack_record_directory)
         self.service = SystemdService()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="wips-desktop")
         self._closing = False
@@ -117,8 +105,6 @@ class DesktopApp:
 
         self.start_button = ttk.Button(self.toolbar, command=self.toggle_monitoring)
         self.start_button.pack(side="left")
-        self.demo_button = ttk.Button(self.toolbar, command=self.toggle_demo)
-        self.demo_button.pack(side="left", padx=(8, 0))
         self.refresh_button = ttk.Button(self.toolbar, command=self.refresh_records)
         self.refresh_button.pack(side="left", padx=(8, 20))
 
@@ -162,11 +148,8 @@ class DesktopApp:
 
     def _render_language(self) -> None:
         language = self.settings.language
-        demo = self.demo_session is not None
-        title = self._text("title")
-        self.root.title(f"{title} · {self._text('demo_mode')}" if demo else title)
+        self.root.title(self._text("title"))
         self._render_monitoring_button()
-        self.demo_button.configure(text=self._text("demo_stop" if demo else "demo_start"))
         self.refresh_button.configure(text=self._text("refresh"))
         self.autostart_check.configure(text=self._text("autostart"))
         self.language_label.configure(text=self._text("language"))
@@ -208,10 +191,10 @@ class DesktopApp:
             self._set_status(self._text("settings_error").format(error=error))
             return
         self.settings = updated
-        self._set_status(self._text("demo_wait") if self.demo_session is not None else "")
+        self._set_status("")
 
     def refresh_records(self) -> None:
-        if self.demo_session is None and self._live_refresh is None:
+        if self._live_refresh is None:
             self._live_refresh = self.root.after(5000, self._refresh_live_records)
         try:
             snapshot = self.record_store.read_snapshot()
@@ -235,44 +218,6 @@ class DesktopApp:
 
     def _refresh_live_records(self) -> None:
         self._live_refresh = None
-        if self.demo_session is None:
-            self.refresh_records()
-
-    def toggle_demo(self) -> None:
-        if self.demo_session is not None:
-            self.demo_session.stop()
-            self._restore_live_view()
-            return
-        try:
-            session = DemoSession.start()
-        except (OSError, ValueError) as error:
-            self._set_status(self._text("demo_error").format(error=error))
-            return
-        self._service_generation += 1
-        self.demo_session = session
-        self.record_store = AttackRecordStore(session.attack_directory)
-        self._set_status(self._text("demo_wait"))
-        self._render_language()
-        self._poll_demo(session)
-
-    def _poll_demo(self, session: DemoSession) -> None:
-        if self._closing or self.demo_session is not session:
-            return
-        code = session.process.poll()
-        if code is not None:
-            self._restore_live_view()
-            error = session.error_message() or f"wipsd exited ({code})"
-            self._set_status(self._text("demo_error").format(error=error))
-            return
-        self.refresh_records()
-        self.root.after(500, lambda: self._poll_demo(session))
-
-    def _restore_live_view(self) -> None:
-        self.demo_session = None
-        self.record_store = AttackRecordStore()
-        self._service_status = None
-        self._set_status("")
-        self._render_language()
         self.refresh_records()
 
     def toggle_monitoring(self) -> None:
@@ -290,7 +235,7 @@ class DesktopApp:
     def _request_service_change(
         self, operation: Callable[[], ServiceStatus], on_success: Callable[[ServiceStatus], None],
     ) -> None:
-        if self.demo_session is not None or self._service_command_pending:
+        if self._service_command_pending:
             return
         self._service_generation += 1
         self._service_command_pending = True
@@ -300,13 +245,13 @@ class DesktopApp:
     def _poll_service_status(self) -> None:
         if self._closing:
             return
-        if self.demo_session is None and not (self._service_poll_pending or self._service_command_pending):
+        if not (self._service_poll_pending or self._service_command_pending):
             self._service_poll_pending = True
             generation = self._service_generation
 
             def accept_result() -> bool:
                 self._service_poll_pending = False
-                return generation == self._service_generation and self.demo_session is None
+                return generation == self._service_generation
 
             def show_status(status: ServiceStatus) -> None:
                 if accept_result():
@@ -358,15 +303,13 @@ class DesktopApp:
     def _finish_service_command(self, status: ServiceStatus) -> None:
         self._service_command_pending = False
         self._show_service_status(status)
-        if self.demo_session is None:
-            self._set_status("")
+        self._set_status("")
 
     def _on_service_command_failed(self, error: Exception) -> None:
         self._service_command_pending = False
         self._service_status = None
         self._render_monitoring_button()
-        if self.demo_session is None:
-            self._set_status(self._text("service_error").format(error=error))
+        self._set_status(self._text("service_error").format(error=error))
 
     def _show_service_status(self, status: ServiceStatus) -> None:
         self._service_status = status
@@ -381,7 +324,7 @@ class DesktopApp:
         else:
             label = "stop" if status.active else "start"
         disabled = (
-            status is None or status.transitioning or self._service_command_pending or self.demo_session is not None
+            status is None or status.transitioning or self._service_command_pending
         )
         self.start_button.configure(text=self._text(label), state="disabled" if disabled else "normal")
 
@@ -394,8 +337,6 @@ class DesktopApp:
 
     def close(self) -> None:
         self._closing = True
-        if self.demo_session is not None:
-            self.demo_session.stop()
         self.executor.shutdown(wait=False, cancel_futures=True)
         self.root.destroy()
 

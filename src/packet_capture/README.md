@@ -2,6 +2,8 @@
 
 준비된 Linux monitor 인터페이스에서 관리 프레임을 읽어 `contracts.NormalizedEvent`를 Detector 입력 큐에 전달한다. 치명적 실패는 별도 큐에 `ComponentFailure` 한 건으로 전달한다. Python 3.10 이상과 Scapy가 필요하다.
 
+`wipsd`를 `source = "local"`로 설정하면 같은 수집 계층이 [로컬 합성 입력 채널](../../docs/design/system_architecture/packet_capture/local-input.md)을 읽는다.
+
 ## 공개 인터페이스
 
 서비스 실행기는 `src/`를 Python import 경로에 추가한다. 저장소 루트에서 직접 호출할 때는 `export PYTHONPATH="$PWD/src"`로 준비한다. Event Handler와 동일하게 `from contracts import ...`, `from packet_capture import ...`를 사용한다. `src.contracts`와 혼용하면 같은 파일도 서로 다른 클래스로 로딩될 수 있다. 검증기는 패키지 초기화에서 이 경로를 준비한다.

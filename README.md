@@ -24,13 +24,13 @@ Deauth WIDS는 Wi-Fi 연결을 강제로 끊는 **Deauthentication 공격**을 �
 릴리스의 `.deb`를 Kali Linux에서 설치한 뒤 monitor-mode interface와 채널을 설정합니다.
 
 ```bash
-sudo apt install ./deauth-wips_0.1.1-1_all.deb
+sudo apt install ./deauth-wips_0.1.2_all.deb
 sudo deauth-wips-configure --interface wlan0mon --channel 6
 ```
 
 설정 후 앱 메뉴의 **Deauth WIPS**에서 감시를 시작합니다. 패키지 생성 및 운영 경로는 [배포 문서](docs/deployment/README.md)를 따릅니다.
 
-무선 장비 없이 시연하려면 [Mock Packet Streamer](tools/demo_packet_stream/README.md)를 별도로 설치합니다. 앱의 **시연 시작**을 누른 다음 로그인 세션의 터미널에서 `deauth-wips-mock-streamer --once`를 실행합니다. 앱에서 시연 기록을 확인할 수 있으며, Notification Bridge가 실행 중이면 `[DEMO]` 팝업도 표시됩니다.
+합성 입력으로 흐름을 점검하려면, 감시를 정지한 상태에서 `sudo deauth-wips-configure --source local`로 입력을 설정합니다. 같은 **감시 시작** 버튼을 누른 뒤 별도로 설치한 [Mock Packet Streamer](tools/demo_packet_stream/README.md)를 `deauth-wips-mock-streamer --once`로 실행합니다. 앱에서 합성 입력의 기록을 확인할 수 있으며 알림에는 `[TEST]`가 붙습니다. 실시간 수집으로 복귀하려면 감시를 정지하고 `sudo deauth-wips-configure --source monitor`를 실행합니다. 저장된 인터페이스와 채널이 없으면 `--interface`와 `--channel`을 함께 지정합니다.
 
 ---
 

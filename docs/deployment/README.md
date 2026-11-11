@@ -21,13 +21,14 @@
 | 구분 | 설치 또는 생성 경로 | 원칙 |
 |---|---|---|
 | 프로그램 본체 | `/opt/deauth-wips/` | 릴리스의 런타임 `src/`, `cmd/`와 `VERSION`을 둔다. |
-| 시스템 설정 | `/etc/deauth-wips/wipsd.toml` | 무선 인터페이스, 채널과 알림 대상 UID를 저장한다. 제품 설정 예시는 `config/wipsd.example.toml`을 사용한다. |
+| 시스템 설정 | `/etc/deauth-wips/wipsd.toml` | 입력 소스, 무선 인터페이스, 채널과 사용자 UID를 저장한다. 제품 설정 예시는 `config/wipsd.example.toml`을 사용한다. |
 | `wipsd` 시스템 unit | `/usr/lib/systemd/system/wipsd.service` | 패키지가 제공하는 시스템 데몬 unit이다. 관리자는 `/etc/systemd/system/`의 drop-in으로 재정의한다. |
 | Bridge 사용자 unit | `/usr/lib/systemd/user/deauth-wips-notification-bridge.service` | 로그인 사용자의 systemd user manager가 Notification Bridge를 관리한다. |
 | 공격 기록 | `/var/lib/deauth-wips/records/attacks/` | `ATTACK_RECORD_DIRECTORY` 공개 계약의 실제 경로다. Event Handler가 생성하고 Desktop App은 읽기만 한다. |
 | 실패 기록 | `/var/log/deauth-wips/failures/` | `FAILURE_RECORD_DIRECTORY` 공개 계약의 실제 경로다. Event Handler가 생성 |
 | 세션 socket | `/run/user/{uid}/deauth-wips/notification.sock` | 사용자 세션마다 생성되는 임시 경로. Bridge user unit이 런타임 디렉터리를 관리하며 설치 파일로 보존하지 않는다. |
-| 시연 세션 | `${XDG_RUNTIME_DIR:-/run/user/{uid}}/deauth-wips-demo/` | 사용자가 시연을 시작할 때 로컬 입력 소켓과 격리된 기록 디렉터리를 생성한다. |
+| 로컬 입력 소켓 | `/run/deauth-wips/input.sock` | `wipsd`가 로컬 입력으로 설정된 동안 열리는 합성 입력 경계다. |
+| 로컬 입력 기록 | `/var/lib/deauth-wips/records/local-input/attacks/`, `/var/log/deauth-wips/local-input/failures/` | 운영 무선 입력과 분리한 공격·실패 기록이다. |
 | 앱 바로가기 | `/usr/share/applications/deauth-wips.desktop` | Desktop App을 사용자 메뉴에서 실행하는 시스템 공용 desktop entry다. |
 | 앱 아이콘 | `/usr/share/icons/hicolor/scalable/apps/deauth-wips.svg` | desktop entry가 `deauth-wips` 이름으로 참조하는 시스템 공용 아이콘이다. |
 | Polkit 정책 | `/usr/share/polkit-1/actions/io.github.ccy0111.deauth-wips.policy` | Desktop App이 제한된 `wipsctl` helper로 데몬 시작과 정지를 요청하게 한다. |
